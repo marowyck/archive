@@ -1,0 +1,96 @@
+name: archive
+
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+
+x-backend: &backend
+  <<: *hardening
+  image: archive-api
+  environment:
+    ARCHIVE_DATABASE_URL: postgresql+psycopg://archive:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/archive
+    ARCHIVE_REDIS_URL: redis://redis:6379/0
+    ARCHIVE_SECRET_KEY: ${ARCHIVE_SECRET_KEY:?set it in .env}
+    ARCHIVE_PUBLIC_URL: ${ARCHIVE_PUBLIC_URL:-http://localhost:3000}
+    ARCHIVE_ALLOW_REGISTRATION: ${ARCHIVE_ALLOW_REGISTRATION:-true}
+    ARCHIVE_PROXIES_IN_FRONT: ${ARCHIVE_PROXIES_IN_FRONT:-0}
+    ARCHIVE_S3_ENDPOINT: http://storage:8333
+    ARCHIVE_S3_ACCESS_KEY: archive
+    ARCHIVE_S3_SECRET_KEY: ${S3_SECRET_KEY:?set it in .env}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg17
+    restart: unless-stopped
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: archive
+      POSTGRES_DB: archive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U archive"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # Any S3-compatible server works. See docs/adr/0004-object-storage.md.
+  storage:
+    image: chrislusf/seaweedfs:4.05
+    restart: unless-stopped
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: archive
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set it in .env}
+    volumes: ["storage:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz"]
+      interval: 3s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    tmpfs: ["/tmp"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    tmpfs: ["/tmp:size=512m"]
+    mem_limit: 1g
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      retries: 20
+
+  web:
+    <<: *hardening
+    image: archive-web
+    build: { context: apps/web }
+    tmpfs: ["/tmp", "/app/.next/cache"]
+    ports: ["127.0.0.1:${ARCHIVE_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  postgres:
+  redis:
+  storage:

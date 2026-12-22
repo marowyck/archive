@@ -1,0 +1,10 @@
+Archive
+Copyright 2026 Maria Olívia (marowyck)
+
+Licensed under the Apache License, Version 2.0, except as noted below.
+
+apps/web/src/components/reactbits/ contains components from React Bits
+(https://reactbits.dev), Copyright (c) 2026 David Haz, under the MIT License with
+the Commons Clause. They are used as part of this application, are NOT covered by
+the Apache License, and may not be sold or redistributed on their own. See the
+LICENSE file in that directory.
