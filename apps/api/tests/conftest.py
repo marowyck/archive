@@ -1,0 +1,94 @@
+"""Real PostgreSQL, Redis and S3. Each pytest worker gets its own database and bucket."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import psycopg
+import pytest
+
+WORKER = os.environ.get("PYTEST_XDIST_WORKER", "gw0")
+_BASE = os.environ["ARCHIVE_DATABASE_URL"].rsplit("/", 1)[0]
+DATABASE = f"archive_{WORKER}"
+os.environ["ARCHIVE_DATABASE_URL"] = f"{_BASE}/{DATABASE}"
+os.environ["ARCHIVE_REDIS_URL"] = f"redis://redis:6379/{int(WORKER[2:]) + 1}"
+os.environ["ARCHIVE_S3_BUCKET"] = f"test-{WORKER}"
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from archive_api import storage  # noqa: E402
+from archive_api.db import get_engine, new_session  # noqa: E402
+from archive_api.deps import get_redis  # noqa: E402
+from archive_api.main import app  # noqa: E402
+from archive_api.models import Base  # noqa: E402
+
+FIXTURES = Path("/app/fixtures")
+API = "/api/v1"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def services():
+    admin = _BASE.replace("+psycopg", "") + "/postgres"
+    with psycopg.connect(admin, autocommit=True) as connection:
+        connection.execute(f'drop database if exists "{DATABASE}" with (force)')
+        connection.execute(f'create database "{DATABASE}"')
+    command.upgrade(Config("/app/apps/api/alembic.ini"), "head")
+    storage.ensure_bucket()
+
+
+@pytest.fixture(autouse=True)
+def clean(services):
+    yield
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    with get_engine().begin() as connection:
+        connection.execute(text(f"truncate {tables} cascade"))
+    get_redis().flushdb()
+
+
+@pytest.fixture
+def db():
+    with new_session() as session:
+        yield session
+
+
+class Client(TestClient):
+    """Sends the CSRF token the way the web application does."""
+
+    user: dict
+
+    def sign_up(self, email="ana@example.com", name="Ana") -> Client:
+        body = {"name": name, "email": email, "password": "correct horse battery"}
+        reply = self.post(f"{API}/auth/register", json=body)
+        assert reply.status_code == 201, reply.text
+        self.user = reply.json()
+        self.headers["x-csrf-token"] = self.user["csrf_token"]
+        return self
+
+    def workspace(self, name="University") -> str:
+        reply = self.post(f"{API}/workspaces", json={"name": name})
+        assert reply.status_code == 201, reply.text
+        return f"{API}/workspaces/{reply.json()['id']}"
+
+    def invite(self, workspace: str, guest: Client, role: str) -> None:
+        url = self.post(f"{workspace}/invitations", json={"role": role}).json()["url"]
+        reply = guest.post(f"{API}/invitations/{url.split('#')[1]}/accept")
+        assert reply.status_code == 200, reply.text
+
+
+@pytest.fixture
+def anonymous():
+    return Client(app)
+
+
+@pytest.fixture
+def client():
+    return Client(app).sign_up()
+
+
+@pytest.fixture
+def other():
+    return Client(app).sign_up("eve@example.com", "Eve")
