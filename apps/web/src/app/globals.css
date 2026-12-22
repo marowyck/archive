@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+/* static: charts use these variables directly, so all of them have to be in the output. */
+@theme static {
+  --color-ground: #0b0a10;
+  --color-panel: #110f18;
+  --color-raised: #1c1927;
+  --color-line: #2b2739;
+  --color-edge: #6a6286;
+  --color-muted: #a8a1c0;
+  --color-ink: #ece8f7;
+  --color-lavender: #b3a5e6;
+
+  /* Accents have one meaning each: cited, indexed and entity. */
+  --color-apricot: #f2b184;
+  --color-mint: #9fd9bd;
+  --color-sky: #8dbce8;
+  --color-critical: #f3708a;
+
+  --font-sans: var(--font-sometype);
+  --font-mono: var(--font-sometype);
+  --font-serif: var(--font-newsreader);
+  --font-dot: var(--font-bitcount);
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --glow: drop-shadow(0 0 3px rgb(179 165 230 / 0.45));
+  }
+
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    background: var(--color-ground);
+    scrollbar-color: var(--color-edge) transparent;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sometype), ui-monospace, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    font-variant-ligatures: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Large headings, on the grid of a punched card. */
+@utility display {
+  font-family: var(--font-bitcount), var(--font-sometype), monospace;
+  font-weight: 400;
+  font-variation-settings: "CRSV" 0;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+
+/* Long text: documents, notes and answers. */
+@utility reading {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.62;
+  font-variant-ligatures: common-ligatures;
+}
+
+/* Small technical labels. */
+@utility tag {
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@utility sheet {
+  margin-inline: auto;
+  max-width: 96rem;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility signal {
+  background-color: var(--color-lavender);
+  color: var(--color-ground);
+
+  :focus-visible,
+  &:focus-visible {
+    outline-color: var(--color-ground);
+  }
+}
+
+/* Housing, screen and keys of the instruments. */
+@utility body {
+  border: 1px solid var(--color-edge);
+  background: linear-gradient(180deg, #221e30, #14111d);
+  box-shadow:
+    inset 0 1px 0 rgb(236 232 247 / 0.16),
+    0 24px 60px -20px rgb(0 0 0 / 0.9);
+}
+
+@utility screen {
+  background: var(--color-ground);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    inset 0 2px 14px rgb(0 0 0 / 0.9);
+}
+
+@utility key {
+  border: 1px solid #3d3752;
+  background: linear-gradient(180deg, #2d283e, #1c1829);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(236 232 247 / 0.14),
+    0 2px 0 #050408;
+  transition:
+    transform 0.08s,
+    background-color 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-edge);
+  }
+
+  &:active:not(:disabled),
+  &[data-on] {
+    transform: translateY(2px);
+    background: #0d0b14;
+    box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.9);
+  }
+
+  &[data-on] {
+    border-color: var(--color-edge);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+@utility glow {
+  filter: var(--glow);
+}
+
+@utility dot {
+  font-family: var(--font-bitcount), var(--font-sometype), monospace;
+  font-variation-settings: "CRSV" 0;
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Corner ticks, the frame used around instruments and code. */
+@utility ticks {
+  --t: 9px;
+  background:
+    linear-gradient(var(--color-ink) 0 0) 0 0 / var(--t) 1px,
+    linear-gradient(var(--color-ink) 0 0) 0 0 / 1px var(--t),
+    linear-gradient(var(--color-ink) 0 0) 100% 0 / var(--t) 1px,
+    linear-gradient(var(--color-ink) 0 0) 100% 0 / 1px var(--t),
+    linear-gradient(var(--color-ink) 0 0) 0 100% / var(--t) 1px,
+    linear-gradient(var(--color-ink) 0 0) 0 100% / 1px var(--t),
+    linear-gradient(var(--color-ink) 0 0) 100% 100% / var(--t) 1px,
+    linear-gradient(var(--color-ink) 0 0) 100% 100% / 1px var(--t);
+  background-repeat: no-repeat;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 0;
+    filter: brightness(2.5) blur(5px);
+  }
+}
+
+.marquee {
+  width: max-content;
+  animation: marquee 90s linear infinite;
+}
+
+.develop {
+  animation: develop 0.45s ease-out;
+}
+
+/* Fine film grain over the landing page. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 1 0 0 0 0 .9 0 0 0 1.1 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes pulse-line {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.spin-slow {
+  animation: spin-slow 90s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.flow {
+  stroke-dasharray: 3 5;
+  animation: flow 1.6s linear infinite;
+}
+
+.pulse-line {
+  animation: pulse-line 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
