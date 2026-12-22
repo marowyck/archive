@@ -1,0 +1,45 @@
+"""Configuration from environment variables. See .env.example."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="ARCHIVE_", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://archive:archive@localhost:5432/archive"
+    redis_url: str = "redis://localhost:6379/0"
+    secret_key: SecretStr = Field(min_length=32)
+    public_url: str = "http://localhost:3000"
+    allow_registration: bool = True
+    proxies_in_front: int = 0  # reverse proxies between visitors and the web container
+    session_days: int = 14
+    invitation_days: int = 7
+
+    s3_endpoint: str = "http://localhost:8333"
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "archive"
+    s3_access_key: str = ""
+    s3_secret_key: SecretStr = SecretStr("")
+
+    max_upload_bytes: int = 100 * 1024 * 1024
+    download_link_seconds: int = 300
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.public_url.startswith("https://")
+
+    @model_validator(mode="after")
+    def _refuse_example_secret(self) -> Settings:
+        if self.secret_key.get_secret_value().startswith("change-me"):
+            raise ValueError("ARCHIVE_SECRET_KEY still has the example value")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]

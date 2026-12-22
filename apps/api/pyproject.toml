@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "archive-api"
+version = "0.1.0"
+description = "Archive API and background workers"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = []  # pinned in requirements.txt, installed first by the image
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/archive_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["model: downloads and runs the real local embedding model"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4"]
+ignore = ["E501", "B008"]  # B008: FastAPI declares dependencies as defaults
