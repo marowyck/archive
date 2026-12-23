@@ -1,0 +1,261 @@
+{
+  "name": "Calculating engines",
+  "description": "Questions about five books by Babbage, Lovelace and Lardner, written by hand.",
+  "cases": [
+    {
+      "question": "Can the Analytical Engine come up with something new by itself?",
+      "answer": "No. It can only do what we know how to order it to perform.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "no pretensions whatever to originate any thing"
+        }
+      ]
+    },
+    {
+      "question": "What did Lovelace compare the Analytical Engine to when it weaves patterns?",
+      "answer": "The Jacquard loom, which weaves flowers and leaves.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves"
+        }
+      ]
+    },
+    {
+      "question": "Could the engine write music?",
+      "answer": "It might compose elaborate pieces of music, if the relations of pitched sounds could be expressed for it.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "the engine might compose elaborate and scientific pieces of music"
+        }
+      ]
+    },
+    {
+      "question": "How long does the engine take to multiply two numbers of twenty figures?",
+      "answer": "At most three minutes.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "form the product of two numbers, each containing twenty figures, in three minutes"
+        }
+      ]
+    },
+    {
+      "question": "What is the difference between the store and the mill?",
+      "answer": "The store keeps the numbers of the columns of Variables. The mill works on them.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "may be regarded as a store of numbers, accumulated there by the mill"
+        }
+      ]
+    },
+    {
+      "question": "Is there a maximum number of cards for one problem?",
+      "answer": "No, there is no limit to the number of cards.",
+      "evidence": [
+        {
+          "document": "Sketch of the Analytical Engine",
+          "quote": "There is no limit to the number of cards that can be used"
+        }
+      ]
+    },
+    {
+      "question": "How many orders of differences was the calculating machine meant to have?",
+      "answer": "Six orders of differences.",
+      "evidence": [
+        {
+          "document": "The Calculating Engine",
+          "quote": "introduce six orders of differences, so that there will be seven columns of dials"
+        }
+      ]
+    },
+    {
+      "question": "How many errors were acknowledged in forty numerical tables taken at random?",
+      "answer": "Above three thousand seven hundred.",
+      "evidence": [
+        {
+          "document": "The Calculating Engine",
+          "quote": "We have taken at random forty of these tables"
+        }
+      ]
+    },
+    {
+      "question": "How does the machine warn its attendants that it needs an adjustment?",
+      "answer": "A bell is struck when a proposed number appears on the axis.",
+      "evidence": [
+        {
+          "document": "The Calculating Engine",
+          "quote": "allow the hammer to strike against the bell, whenever any proposed number shall be exhibited on the axis"
+        }
+      ]
+    },
+    {
+      "question": "How long was the list of mistakes in the tables for finding longitude by the moon?",
+      "answer": "Seven folio pages, with more than eleven hundred errors.",
+      "evidence": [
+        {
+          "document": "The Calculating Engine",
+          "quote": "extending to seven folio pages, and containing more than eleven hundred errors"
+        }
+      ]
+    },
+    {
+      "question": "Which kinds of scientific fraud does Babbage describe?",
+      "answer": "Hoaxing, forging, trimming and cooking.",
+      "evidence": [
+        {
+          "document": "Reflections on the Decline of Science in England",
+          "quote": "These may be classed under the heads of hoaxing, forging, trimming, and cooking"
+        }
+      ]
+    },
+    {
+      "question": "What does cooking mean when it is said of observations?",
+      "answer": "Giving ordinary observations the appearance of the highest accuracy.",
+      "evidence": [
+        {
+          "document": "Reflections on the Decline of Science in England",
+          "quote": "give to ordinary observations the appearance and character of those of the highest degree of accuracy"
+        }
+      ]
+    },
+    {
+      "question": "Who invented a family of shellfish that did not exist?",
+      "answer": "M. Gioeni, a knight of Malta, in 1788.",
+      "evidence": [
+        {
+          "document": "Reflections on the Decline of Science in England",
+          "quote": "M. Gioeni, a knight of Malta, published at Naples an account of a new family of Testacea"
+        }
+      ]
+    },
+    {
+      "question": "How much does a new member of the Royal Society have to pay?",
+      "answer": "Fifty pounds.",
+      "evidence": [
+        {
+          "document": "Reflections on the Decline of Science in England",
+          "quote": "the sum now required is fifty pounds"
+        }
+      ]
+    },
+    {
+      "question": "Why does dividing work make goods cheaper, beyond saving time?",
+      "answer": "The maker buys exactly the skill and force that each process needs.",
+      "evidence": [
+        {
+          "document": "On the Economy of Machinery and Manufactures",
+          "quote": "can purchase exactly that precise quantity of both which is necessary for each process"
+        }
+      ]
+    },
+    {
+      "question": "How many people worked in the third section that computed the French tables?",
+      "answer": "From sixty to eighty.",
+      "evidence": [
+        {
+          "document": "On the Economy of Machinery and Manufactures",
+          "quote": "whose number varied from sixty to eighty, received certain numbers from the second section"
+        }
+      ]
+    },
+    {
+      "question": "How many people does it take to make a pin?",
+      "answer": "Ten individuals.",
+      "evidence": [
+        {
+          "document": "On the Economy of Machinery and Manufactures",
+          "quote": "ten individuals are employed in it, and also that the time occupied in executing the several processes is very different"
+        }
+      ]
+    },
+    {
+      "question": "What is the pentagraph used for?",
+      "answer": "Copying drawings and maps, usually at a smaller size.",
+      "evidence": [
+        {
+          "document": "On the Economy of Machinery and Manufactures",
+          "quote": "This mode of copying is chiefly used for drawings or maps"
+        }
+      ]
+    },
+    {
+      "question": "What did a member of Parliament ask about putting wrong figures into the machine?",
+      "answer": "Whether the right answers would come out.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "if you put into the machine wrong figures, will the right answers come out"
+        }
+      ]
+    },
+    {
+      "question": "How much public money was spent on the first Difference Engine?",
+      "answer": "About 17,000 pounds.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "that of the Government was about 17,000"
+        }
+      ]
+    },
+    {
+      "question": "How much of his capacity to work did street musicians cost Babbage?",
+      "answer": "One-fourth part.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "one-fourth part of my working power has been destroyed by the nuisance"
+        }
+      ]
+    },
+    {
+      "question": "What did Babbage carry on his back when he went down into Vesuvius?",
+      "answer": "A heavy barometer made by Troughton.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "one of Troughton’s heavy barometers, strapped to my back"
+        }
+      ]
+    },
+    {
+      "question": "What did Babbage think about ciphers that nobody can break?",
+      "answer": "Deciphering is an affair of time, ingenuity and patience.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "deciphering is an affair of time, ingenuity, and patience"
+        }
+      ]
+    },
+    {
+      "question": "What did Babbage do with the silver automaton?",
+      "answer": "He repaired it and kept it under a glass case in his drawing-room.",
+      "evidence": [
+        {
+          "document": "Passages from the Life of a Philosopher",
+          "quote": "I placed her under a glass case on a pedestal in my drawing-room"
+        }
+      ]
+    },
+    {
+      "question": "What was the salary of Ada Lovelace?",
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "question": "How many transistors does the Analytical Engine have?",
+      "answer": "",
+      "evidence": []
+    },
+    {
+      "question": "Which prize did Babbage win at the Olympic games?",
+      "answer": "",
+      "evidence": []
+    }
+  ]
+}
