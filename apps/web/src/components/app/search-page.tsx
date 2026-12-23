@@ -212,6 +212,12 @@ function Result({ hit }: { hit: Hit }) {
           <dt className="inline">Meaning </dt>
           <dd className="figures inline text-lavender">{hit.semantic ? `#${hit.semantic.rank}` : "n/a"}</dd>
         </div>
+        {hit.rerank !== null && (
+          <div>
+            <dt className="inline">Reread </dt>
+            <dd className="figures inline text-ink">{hit.rerank.toFixed(2)}</dd>
+          </div>
+        )}
         <div>
           <dt className="inline">Words </dt>
           <dd className="figures inline text-sky">{hit.keyword ? `#${hit.keyword.rank}` : "n/a"}</dd>
@@ -253,6 +259,7 @@ function Explanation({ result, mode, active }: { result: SearchResult; mode: Sea
           {mode === "hybrid"
             ? "A passage near the top of both rankings goes first. Only positions are joined, because the two scores have different scales."
             : `Only the ranking by ${mode === "semantic" ? "meaning" : "words"} was used.`}
+          {result.items.some((hit) => hit.rerank !== null) && " Then a second model read the first passages together with your question, and put them in its own order."}
         </p>
       </section>
       {result.words.length > 0 && mode !== "semantic" && (

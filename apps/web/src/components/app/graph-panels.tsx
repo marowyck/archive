@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, ChevronRight, Search } from "lucide-react";
-import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { toast } from "sonner";
 import { api, query, refresh, useApi } from "@/lib/api";
@@ -10,12 +9,12 @@ import type { DetailedEntity, DetailedRelation, EntityKind, EntityRef, GraphData
 import { formatNumber, plural } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 import { EntityMark } from "../micro/entity-mark";
-import { KindIcon } from "../micro/kind-icon";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Field, FormError, Input, Select } from "../ui/field";
 import { Failure, Loading } from "../ui/panel";
 import { useAction } from "../ui/use-action";
+import { Quote } from "./quote";
 
 type Found = EntityRef & { mentions: number };
 
@@ -82,20 +81,6 @@ function PanelTop({ onClose, children }: { onClose: () => void; children?: React
 }
 
 /** Words of a document, and the way to their place in it. */
-function Quote({ item, long }: { item: Quoted; long?: boolean }) {
-  const { page } = useWorkspace();
-  return (
-    <Link href={`${page}/documents/${item.document_id}${query({ version: item.version_id, at: `${item.start}-${item.end}` })}`} className="group block border-l-2 border-apricot py-0.5 pl-3">
-      <span className={`reading block break-words text-[15px] leading-snug group-hover:underline ${long ? "line-clamp-6" : ""}`}>{item.quote}</span>
-      <span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
-        <KindIcon kind={item.document_kind} className="size-3.5" />
-        <span className="truncate">{item.title}</span>
-        {item.page && <span className="shrink-0">page {item.page}</span>}
-      </span>
-    </Link>
-  );
-}
-
 interface EntityPanelProps {
   id: string;
   around: boolean;

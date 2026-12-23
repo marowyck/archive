@@ -18,13 +18,15 @@ import { Field, FormError, Input } from "../ui/field";
 import { Failure, Loading, Panel } from "../ui/panel";
 import { useAction } from "../ui/use-action";
 import { Blocks } from "./blocks";
+import { Changes } from "./changes";
 import { Original } from "./original";
 import { Passages } from "./passages";
 import { ProcessingError, Steps } from "./queue";
+import { Related } from "./related";
 import { StatusText } from "./status";
 
 const BATCH = 400;
-const TABS: Record<string, string> = { original: "Original", text: "Extracted text", passages: "Passages" };
+const TABS: Record<string, string> = { original: "Original", text: "Extracted text", passages: "Passages", changes: "Changes" };
 
 /** Every block of a version, in parts, because a long book has thousands. */
 function useBlocks(path: string, ready: boolean) {
@@ -56,7 +58,9 @@ export function DocumentPage() {
   const version = versions.find((v) => v.id === wanted);
   const span = parseSpan(params.get("at"));
   const hasOriginal = version?.kind === "pdf" || version?.kind === "image";
-  const tab = params.get("view") ?? (hasOriginal ? "original" : "text");
+  const comparable = versions.some((v) => v.id !== version?.id && v.status === "completed");
+  const asked = params.get("view");
+  const tab = asked && (asked !== "changes" || comparable) ? asked : hasOriginal ? "original" : "text";
   const { blocks, loaded, error } = useBlocks(`${path}/versions/${version?.id}`, version?.status === "completed");
 
   if (document.error) return <Failure message={document.error.message} />;
@@ -80,7 +84,7 @@ export function DocumentPage() {
           {version.status === "completed" && (
             <>
               <div role="tablist" aria-label="View" className="mb-4 flex gap-1 border-b">
-                {(hasOriginal ? ["original", "text", "passages"] : ["text", "passages"]).map((name) => (
+                {[...(hasOriginal ? ["original"] : []), "text", "passages", ...(comparable ? ["changes"] : [])].map((name) => (
                   <button
                     key={name}
                     type="button"
@@ -94,9 +98,10 @@ export function DocumentPage() {
                 ))}
               </div>
               {error && <Failure message={error.message} />}
-              {!loaded && !error && <Loading />}
+              {!loaded && !error && (tab === "original" || tab === "text") && <Loading />}
               {loaded && tab === "original" && <Original key={version.id} version={version} blocks={blocks} span={span} />}
               {tab === "passages" && <Passages version={version} />}
+              {tab === "changes" && <Changes version={version} versions={versions} from={params.get("from")} onFrom={(from) => go({ from })} />}
               {loaded && tab === "text" && <Blocks blocks={blocks} kind={version.kind} span={span} />}
             </>
           )}
@@ -118,6 +123,7 @@ export function DocumentPage() {
               ))}
             </ul>
           </Panel>
+          {document.data.current_id && <Related id={document.data.id} />}
           <Processing version={version} />
         </aside>
       </div>

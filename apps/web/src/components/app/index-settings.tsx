@@ -12,7 +12,7 @@ import { Field, FormError, Input, Select } from "../ui/field";
 import { Failure, Loading, Panel } from "../ui/panel";
 import { useAction } from "../ui/use-action";
 
-const STRATEGIES: Record<Chunking["strategy"], [name: string, description: string]> = {
+export const STRATEGIES: Record<Chunking["strategy"], [name: string, description: string]> = {
   structural: ["By structure", "Follows headings, paragraphs, slides and tables. Best for most documents."],
   semantic: ["By meaning", "Cuts where the subject changes. Good for long text without headings, and slower to process."],
   recursive: ["By size, at natural breaks", "Fills each passage, and prefers to cut between paragraphs or sentences."],

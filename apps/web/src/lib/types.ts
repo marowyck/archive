@@ -161,6 +161,8 @@ export interface Hit extends Passage {
   score: number;
   semantic: { rank: number; similarity: number } | null;
   keyword: { rank: number; score: number } | null;
+  /** Between 0 and 1, when a second model read this passage with the question. */
+  rerank: number | null;
 }
 
 export type SearchMode = "hybrid" | "semantic" | "keyword";
@@ -331,4 +333,123 @@ export interface GraphStatus {
   automatic: boolean;
   documents: { id: string; title: string; kind: Kind; done: number; waiting: number; failed: number; error: string | null }[];
   average_ms: number | null;
+}
+
+export interface Topic {
+  words: string[];
+  passages: number;
+  documents: number;
+  examples: Quoted[];
+}
+
+export interface Topics {
+  passages: number;
+  read: number;
+  topics: Topic[];
+}
+
+export type Recurring = EntityRef & { documents: number; passages: number };
+
+export interface Contradictions {
+  waiting: number;
+  done: number;
+  failed: number;
+  error: string;
+  items: { id: string; explanation: string; model: string; sides: [Quoted, Quoted] }[];
+}
+
+export interface Related {
+  similar: {
+    id: string;
+    title: string;
+    kind: Kind;
+    passages: number;
+    similarity: number;
+    pairs: { similarity: number; here: Quoted; there: Quoted }[];
+    entities: EntityRef[];
+  }[];
+  complements: { id: string; title: string; kind: Kind; entities: EntityRef[] }[];
+}
+
+type Part = ["same" | "added" | "removed", string];
+
+export interface Comparison {
+  before: { id: string; number: number; created_at: string; words: number };
+  after: { id: string; number: number; created_at: string; words: number };
+  counts: Record<"same" | "changed" | "added" | "removed", number>;
+  changes: ({ kind: "same" | "changed" | "added" | "removed"; text: string; parts: Part[]; page: number | null; start: number; end: number } | { kind: "skipped"; count: number })[];
+  passages: { total: number; unchanged: number };
+  readings: { total: number; unchanged: number };
+  citations: number;
+}
+
+export interface DatasetCase {
+  id: string;
+  question: string;
+  answer: string;
+  evidence: { document_id: string; quote: string; title: string | null }[];
+}
+
+export interface Dataset {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
+  questions: number;
+}
+
+export interface DetailedDataset extends Omit<Dataset, "questions"> {
+  cases: DatasetCase[];
+  evaluations: Evaluation[];
+}
+
+export type Metric =
+  | "precision"
+  | "recall"
+  | "reciprocal_rank"
+  | "ndcg"
+  | "refused"
+  | "citation_accuracy"
+  | "evidence_cited"
+  | "faithfulness"
+  | "answer_relevance"
+  | "context_relevance"
+  | "correctness"
+  | "search_ms"
+  | "answer_ms"
+  | "input_tokens"
+  | "output_tokens";
+
+export interface Evaluation {
+  id: string;
+  dataset_id: string;
+  name: string;
+  status: "waiting" | "running" | "done" | "failed";
+  error: string;
+  settings: { chunking: Chunking | null; mode: SearchMode; k: number; rerank: boolean; answers: boolean; judge: boolean };
+  models: Partial<Record<"embedding" | "reranker" | "answers" | "engine", string | null>>;
+  corpus: { documents?: number; passages?: number; average_tokens?: number; chunking?: Chunking };
+  metrics: Partial<Record<Metric, number | null>> & { questions?: number; unanswerable?: number; outdated?: number };
+  progress: number;
+  total: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export type EvaluationResult = Partial<Record<Metric, number>> & {
+  case: string;
+  question: string;
+  expected_answer: string;
+  answerable: boolean;
+  missing: number;
+  warnings: string[];
+  found: { document_id: string; title: string; start: number; end: number; page: number | null; relevant: boolean }[];
+  status?: string;
+  statements?: { text: string; citations: number[]; problems: string[] }[];
+  judge_error?: string;
+};
+
+export interface DetailedEvaluation extends Evaluation {
+  results: EvaluationResult[];
 }
