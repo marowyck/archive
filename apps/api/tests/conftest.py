@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import dramatiq
 import psycopg
 import pytest
 
@@ -25,8 +26,9 @@ from archive_api.db import get_engine, new_session  # noqa: E402
 from archive_api.deps import get_redis  # noqa: E402
 from archive_api.main import app  # noqa: E402
 from archive_api.models import Base  # noqa: E402
+from archive_api.worker import broker  # noqa: E402
 
-FIXTURES = Path("/app/fixtures")
+FIXTURES = Path("/app/fixtures/documents")
 API = "/api/v1"
 
 
@@ -77,6 +79,27 @@ class Client(TestClient):
         url = self.post(f"{workspace}/invitations", json={"role": role}).json()["url"]
         reply = guest.post(f"{API}/invitations/{url.split('#')[1]}/accept")
         assert reply.status_code == 200, reply.text
+
+    def upload(self, workspace: str, name: str, content: bytes | None = None, **data):
+        content = (FIXTURES / name).read_bytes() if content is None else content
+        files = {"file": (name, content)}
+        return self.post(f"{workspace}/documents/upload", files=files, data=data)
+
+
+@pytest.fixture
+def work():
+    """Run queued jobs through a real Dramatiq worker until the queue is empty."""
+
+    def run() -> None:
+        worker = dramatiq.Worker(broker, worker_threads=1, worker_timeout=50)
+        worker.start()
+        try:
+            broker.join("default", timeout=100_000)
+            worker.join()
+        finally:
+            worker.stop()
+
+    return run
 
 
 @pytest.fixture
