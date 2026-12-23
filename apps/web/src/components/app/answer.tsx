@@ -37,6 +37,7 @@ const PROBLEMS = {
   no_source: "No source for this sentence",
   wrong_quote: "The quotation for this sentence is not in the documents",
   number: "This sentence has a number that is not in its sources",
+  name: "This sentence has a name that is not in its sources",
 };
 
 export function AnswerView({ answer, progress, last, onAgain, onChange }: { answer: Answer; progress?: Progress; last: boolean; onAgain: () => void; onChange: () => void }) {

@@ -34,7 +34,7 @@ class Citation:
 class Statement:
     text: str
     citations: list[Citation] = field(default_factory=list)
-    problems: list[str] = field(default_factory=list)  # no_source, wrong_quote or number
+    problems: list[str] = field(default_factory=list)  # no_source, wrong_quote, number or name
 
 
 def _comparable(text: str) -> tuple[str, list[int]]:
@@ -72,13 +72,39 @@ def _numbers(text: str) -> set[str]:
     return {re.sub(r"[.,]", "", number) for number in _NUMBER.findall(text)}
 
 
-def verify(answer: Any, passages: Sequence[str], question: str = "") -> list[Statement]:
+_WORD = re.compile(r"[^\W\d_][^\W_]+")
+_OPENING = re.compile(r"(?:^|[.!?:]\s+)[\"'“‘«(]*$")
+
+
+def _names(text: str, question: str) -> set[str]:
+    """Words written as names. The first word of a sentence counts only if the question has it."""
+    inside, first = set(), set()
+    words = list(_WORD.finditer(text))
+    for word in words:
+        if word[0][0].isupper() and len(word[0]) > 2:
+            opens = _OPENING.search(text[: word.start()])
+            (first if opens else inside).add(word[0])
+    if len(inside) > 0.4 * len(words):  # a title, or German, where every noun has a capital
+        return set()
+    asked = {w[0] for w in _WORD.finditer(question) if not _OPENING.search(question[: w.start()])}
+    return {fold(name).lower() for name in inside | (first & asked)}
+
+
+def _words(text: str) -> set[str]:
+    return {word.lower() for word in _WORD.findall(fold(text))}
+
+
+def verify(
+    answer: Any, passages: Sequence[str], question: str = "", about: Sequence[str] = ()
+) -> list[Statement]:
     """Statements with only the citations that are really there, and what is wrong with the rest.
 
-    `answer` is what a model returned, so nothing about its shape is taken for granted.
+    `answer` is what a model returned, so nothing about its shape is taken for granted. `about` has
+    the title, author and headings of each passage, which can hold a name that the passage leaves out.
     """
     items = answer.get("statements") if isinstance(answer, dict) else None
-    statements = []
+    statements: list[Statement] = []
+    said: dict[str, Statement] = {}
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict) or not isinstance(item.get("text"), str):
             continue
@@ -100,8 +126,26 @@ def verify(answer: Any, passages: Sequence[str], question: str = "") -> list[Sta
                 known |= _numbers(passages[citation.source])
             if _numbers(text) - known:
                 statement.problems.append("number")
+            # The question does not count here: a model likes to repeat the name it was asked about.
+            places = {citation.source for citation in statement.citations}
+            words = _words(" ".join([passages[i] for i in places]))
+            words |= _words(" ".join([about[i] for i in places if i < len(about)]))
+            if _names(text, question) - words:
+                statement.problems.append("name")
+        # A small model says the same thing several times, each with another source.
+        before = said.setdefault(text.lower(), statement)
+        if before is not statement:
+            _join(before, statement)
+            continue
         statements.append(statement)
     return statements
+
+
+def _join(statement: Statement, again: Statement) -> None:
+    """The best supported of the two, with the sources of both."""
+    if again.citations and (not statement.citations or not again.problems):
+        statement.problems = again.problems
+    statement.citations += [c for c in again.citations if c not in statement.citations]
 
 
 def _find(citation: dict[str, Any], passages: Sequence[str]) -> Citation | None:

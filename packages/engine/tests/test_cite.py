@@ -91,3 +91,37 @@ def test_a_draft_is_readable_at_every_point():
     seen = [draft(text[:i]) for i in range(len(text) + 1)]
     assert seen[-1] == 'He said "stop" \\ café Two.'
     assert all(seen[-1].startswith(part.rstrip()) for part in seen)
+
+
+FEES = "The fees of the office amount to two thousand pounds a year. Mr. Croker received them."
+
+
+@pytest.mark.parametrize(
+    ("text", "about", "problems"),
+    [
+        # A real answer of a small model. The words exist, and are about someone else.
+        ("The salary of Ada Lovelace was two thousand pounds.", "", ["name"]),
+        ("Lovelace received two thousand pounds.", "", ["name"]),
+        ("Mr. Croker received two thousand pounds.", "", []),
+        ("Croker's fees were two thousand pounds.", "", []),
+        ("Babbage says the fees were two thousand pounds.", "Life, by Charles Babbage", []),
+        ("Fees amount to two thousand pounds.", "", []),
+        ("Die Gebühren des Amtes betragen zweitausend Pfund im Jahr.", "", []),
+    ],
+)
+def test_a_name_that_is_not_in_the_source_is_reported(text, about, problems):
+    reply = {"statements": [{"text": text, "citations": [
+        {"source": 1, "quote": "two thousand pounds a year"}]}]}  # fmt: skip
+    question = "What did Ada Lovelace and Babbage earn?"
+    (statement,) = verify(reply, [FEES], question, [about])
+    assert statement.problems == problems
+
+
+def test_a_sentence_said_twice_is_one_with_both_sources():
+    def said(quote, source):
+        return {"text": "It is two thousand.", "citations": [{"source": source, "quote": quote}]}
+
+    reply = {"statements": [said("not there at all", 1), said("two thousand pounds", 1),
+                            said("about two thousand", 2)]}  # fmt: skip
+    (statement,) = verify(reply, [FEES, "It was about two thousand."])
+    assert [c.source for c in statement.citations] == [0, 1] and statement.problems == []

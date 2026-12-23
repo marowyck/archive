@@ -211,9 +211,19 @@ def _write(
     if reply.get("answers_the_question") is False:
         answer.status = "insufficient"
         return
-    statements = verify(reply, [chunk.text for chunk in chunks], answer.searched)
+    statements = verify(
+        reply,
+        [chunk.text for chunk in chunks],
+        answer.searched,
+        [_about(chunk) for chunk in chunks],
+    )
     _save(answer, statements, chunks)
     clock.lap("check")
+
+
+def _about(chunk: Chunk) -> str:
+    document = chunk.version.document
+    return " ".join([document.title, document.author, chunk.context, *map(str, chunk.section)])
 
 
 def _save(answer: Answer, statements: list[Statement], chunks: list[Chunk]) -> None:

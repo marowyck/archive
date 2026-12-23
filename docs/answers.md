@@ -18,6 +18,7 @@ A language model writes, and Archive checks what it wrote before showing it as a
 | The quotation is there | A number that opens the document at those words |
 | A sentence has no real quotation | The sentence, marked as having no source |
 | A sentence has a number that is not in the passages it cites or in the question | The sentence, with a warning |
+| A sentence has a name that is not in the passages it cites, or in their title, author and headings | The sentence, with a warning |
 | No quotation in the whole answer is real | Nothing from the answer |
 
 **What this proves.** The quoted words are in the document, at that place. It does not prove that

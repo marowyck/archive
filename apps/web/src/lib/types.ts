@@ -223,7 +223,7 @@ export interface Citation {
 export interface Statement {
   text: string;
   citations: number[];
-  problems: ("no_source" | "wrong_quote" | "number")[];
+  problems: ("no_source" | "wrong_quote" | "number" | "name")[];
 }
 
 export interface Answer {
