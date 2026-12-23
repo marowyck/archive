@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ChevronsUpDown, FolderTree, LayoutGrid, LibraryBig, LogOut, Menu, NotebookPen, SlidersHorizontal, UserRound, X, type LucideIcon } from "lucide-react";
+import { Activity, ChevronsUpDown, FolderTree, LayoutGrid, LibraryBig, LogOut, Menu, NotebookPen, Search as SearchIcon, SlidersHorizontal, UserRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
@@ -21,6 +21,7 @@ interface Item {
 
 const WORKSPACE_ITEMS: Item[] = [
   { href: "", text: "Overview", icon: LayoutGrid },
+  { href: "/search", text: "Search", icon: SearchIcon },
   { href: "/library", text: "Library", icon: LibraryBig },
   { href: "/collections", text: "Collections", icon: FolderTree },
   { href: "/notes", text: "Notes", icon: NotebookPen },
@@ -77,7 +78,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Navigation pathname={pathname} onNavigate={() => setOpen(false)} />
         <Account name={user.data.name} email={user.data.email} />
       </aside>
-      <main id="content" className="min-w-0 px-4 py-6 sm:px-8 sm:py-8">
+      <main id="content" className="min-w-0 px-4 pb-28 pt-6 sm:px-8 sm:pt-8">
         <div className="mx-auto max-w-[84rem]">
           <Suspense fallback={<Loading />}>{children}</Suspense>
         </div>

@@ -138,3 +138,53 @@ export interface Facets {
   categories: Facet[];
   authors: Facet[];
 }
+
+export interface Passage {
+  id: number;
+  position: number;
+  kind: "text" | "table" | "reference";
+  text: string;
+  context: string;
+  section: string[];
+  page: number | null;
+  last_page: number | null;
+  location: string;
+  start: number;
+  end: number;
+  tokens: number;
+}
+
+export interface Hit extends Passage {
+  version_id: string;
+  document: { id: string; title: string; author: string; kind: Kind };
+  highlights: [number, number][];
+  score: number;
+  semantic: { rank: number; similarity: number } | null;
+  keyword: { rank: number; score: number } | null;
+}
+
+export type SearchMode = "hybrid" | "semantic" | "keyword";
+
+export interface SearchResult {
+  id: string;
+  items: Hit[];
+  warnings: string[];
+  timings: Record<string, number>;
+  words: { text: string; weight: number }[];
+  candidates: { semantic: number; keyword: number };
+}
+
+export interface Chunking {
+  strategy: "structural" | "recursive" | "semantic" | "fixed";
+  size: number;
+  overlap: number;
+}
+
+export interface IndexStatus {
+  chunking: Chunking;
+  passages: number;
+  documents: number;
+  average_tokens: number;
+  outdated_documents: number;
+  model: { provider: string; name: string; dimensions: number } | null;
+}

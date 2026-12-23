@@ -1,4 +1,4 @@
-import type { Block, Collection, Kind, Version, VersionStatus } from "./types";
+import type { Block, Collection, Kind, Passage, Version, VersionStatus } from "./types";
 
 export const KIND_NAMES: Record<Kind, string> = {
   pdf: "PDF",
@@ -51,6 +51,13 @@ export function boxesOn(page: number, blocks: Block[], span: Span | null) {
 export function place(block: Pick<Block, "page" | "location">, kind: Kind): string {
   const unit = kind === "pptx" ? "slide" : "page";
   return [block.page ? `${unit} ${block.page}` : "", block.location].filter(Boolean).join(", ");
+}
+
+/** The same for a passage, which can cross pages. */
+export function passagePlace(passage: Pick<Passage, "page" | "last_page" | "location">, kind: Kind): string {
+  const { page, last_page: last } = passage;
+  if (page && last && last !== page) return `${kind === "pptx" ? "slides" : "pages"} ${page} to ${last}`;
+  return place(passage, kind);
 }
 
 export interface TreeNode extends Collection {

@@ -2,7 +2,7 @@ import { milliseconds } from "@/lib/documents";
 import type { Step } from "@/lib/types";
 import { cn, label } from "@/lib/utils";
 
-export const STEP_NAMES = ["fetch", "store", "extract", "ocr", "normalize", "metadata"];
+export const STEP_NAMES = ["fetch", "store", "extract", "ocr", "normalize", "metadata", "chunk", "embed", "index"];
 
 const STYLE: Record<Step["status"] | "waiting", string> = {
   done: "bg-mint",

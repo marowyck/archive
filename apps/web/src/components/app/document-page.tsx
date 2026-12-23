@@ -19,10 +19,12 @@ import { Failure, Loading, Panel } from "../ui/panel";
 import { useAction } from "../ui/use-action";
 import { Blocks } from "./blocks";
 import { Original } from "./original";
+import { Passages } from "./passages";
 import { ProcessingError, Steps } from "./queue";
 import { StatusText } from "./status";
 
 const BATCH = 400;
+const TABS: Record<string, string> = { original: "Original", text: "Extracted text", passages: "Passages" };
 
 /** Every block of a version, in parts, because a long book has thousands. */
 function useBlocks(path: string, ready: boolean) {
@@ -66,7 +68,7 @@ export function DocumentPage() {
   return (
     <>
       <Header document={document.data} version={version} />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {version.status === "failed" && <ProcessingError version={version} />}
           {isWorking(version.status) && (
@@ -78,7 +80,7 @@ export function DocumentPage() {
           {version.status === "completed" && (
             <>
               <div role="tablist" aria-label="View" className="mb-4 flex gap-1 border-b">
-                {(hasOriginal ? ["original", "text"] : ["text"]).map((name) => (
+                {(hasOriginal ? ["original", "text", "passages"] : ["text", "passages"]).map((name) => (
                   <button
                     key={name}
                     type="button"
@@ -87,13 +89,14 @@ export function DocumentPage() {
                     onClick={() => go({ view: name })}
                     className={cn("-mb-px border-b-2 px-3 py-2", tab === name ? "border-lavender" : "border-transparent text-muted hover:text-ink")}
                   >
-                    {name === "original" ? "Original" : "Extracted text"}
+                    {TABS[name]}
                   </button>
                 ))}
               </div>
               {error && <Failure message={error.message} />}
               {!loaded && !error && <Loading />}
               {loaded && tab === "original" && <Original key={version.id} version={version} blocks={blocks} span={span} />}
+              {tab === "passages" && <Passages version={version} />}
               {loaded && tab === "text" && <Blocks blocks={blocks} kind={version.kind} span={span} />}
             </>
           )}

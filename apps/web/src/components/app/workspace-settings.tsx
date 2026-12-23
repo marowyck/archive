@@ -13,6 +13,7 @@ import { FormError, Input, Select } from "../ui/field";
 import { Failure, Loading, PageHeader, Panel } from "../ui/panel";
 import { Table, Td, Th } from "../ui/table";
 import { useAction } from "../ui/use-action";
+import { IndexSettings } from "./index-settings";
 import { WorkspaceForm, type WorkspaceFields } from "./workspace-form";
 
 export function WorkspaceSettings() {
@@ -37,13 +38,14 @@ export function WorkspaceSettings() {
   return (
     <>
       <PageHeader title="Settings" description={workspace.name} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1.3fr]">
         {isOwner && (
           <Panel title="Identity">
             <WorkspaceForm initial={workspace} action="Save" onSave={save} />
           </Panel>
         )}
         <div className="space-y-6">
+          {isOwner && <IndexSettings />}
           <Members />
           {isOwner && <Invitations />}
           {isOwner && (
