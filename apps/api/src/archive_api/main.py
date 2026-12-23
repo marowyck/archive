@@ -8,16 +8,17 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import text
 
 from . import __doc__ as description
-from . import logs, storage
+from . import embeddings, logs, storage
 from .deps import Db, get_redis
 from .middleware import BodyLimit, SecurityHeaders
-from .routers import auth, collections, documents, workspaces
+from .routers import auth, collections, documents, search, workspaces
 from .settings import get_settings
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await run_in_threadpool(storage.ensure_bucket)
+    await run_in_threadpool(embeddings.configured)  # so the first search does not wait for it
     yield
 
 
@@ -36,7 +37,7 @@ app.add_middleware(SecurityHeaders)
 app.add_middleware(logs.RequestLog)
 
 v1 = APIRouter(prefix="/api/v1")
-for module in (auth, workspaces, documents, collections):
+for module in (auth, workspaces, documents, collections, search):
     v1.include_router(module.router)
 app.include_router(v1)
 

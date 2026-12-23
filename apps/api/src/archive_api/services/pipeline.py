@@ -25,8 +25,10 @@ from sqlalchemy.orm import Session
 
 from .. import fetch, storage
 from ..db import get_engine, new_session
+from ..embeddings import EmbeddingError
 from ..models import Block, Document, Step, Version, now
 from ..settings import get_settings
+from . import indexing
 from .documents import TERMINAL, Duplicate, fetch_original, store_file
 
 log = logging.getLogger("archive.pipeline")
@@ -39,6 +41,9 @@ STEPS: dict[str, str] = {
     "ocr": "extracting",
     "normalize": "extracting",
     "metadata": "extracting",
+    "chunk": "chunking",
+    "embed": "embedding",
+    "index": "indexing",
 }
 ORDER = list(STEPS)
 
@@ -110,7 +115,7 @@ def _run(db: Session, version: Version) -> None:
         _complete(db, version)
     except Exception as error:
         db.rollback()
-        known = isinstance(error, (StepError, Refused, Duplicate, fetch.FetchError))
+        known = isinstance(error, (StepError, Refused, Duplicate, fetch.FetchError, EmbeddingError))
         message = str(error) if known else "Something went wrong in this step. Try again."
         if not known:
             log.exception("step failed", extra={"version": str(version.id), "step": name})
@@ -214,6 +219,9 @@ ACTIONS: dict[str, Callable[[Session, Version], dict[str, Any] | None]] = {
     "fetch": _fetch,
     "store": _store,
     "extract": _extract,
+    "chunk": indexing.chunk_version,
+    "embed": indexing.embed_version,
+    "index": indexing.check_version,
 }
 
 
@@ -255,6 +263,18 @@ def restart(db: Session, version: Version, first: str) -> None:
     enqueue(db, version)
 
 
+def rebuild(db: Session, workspace_id: uuid.UUID) -> int:
+    """Split and index every document again. Searches use the old passages until each one ends."""
+    versions = db.scalars(
+        select(Version)
+        .join(Document, Document.current_id == Version.id)
+        .where(Document.workspace_id == workspace_id, Version.status == "completed")
+    ).all()
+    for version in versions:
+        restart(db, version, "chunk")
+    return len(versions)
+
+
 def first_unfinished(version: Version) -> str:
     done = {s.name for s in version.steps if s.status in ("done", "skipped")}
     return next((name for name in ACTIONS if name not in done), ORDER[-1])
@@ -266,9 +286,14 @@ def recover() -> int:
 
     with new_session() as db:
         waiting = db.scalars(select(Version.id).where(Version.status.not_in(TERMINAL))).all()
+        unsearchable = [(version, "chunk") for version in indexing.never_indexed(db)]
+        outdated = [(version, "embed") for version in indexing.outdated_versions(db)]
+        for version, step in unsearchable + outdated:
+            restart(db, version, step)
+        indexing.forget_unused_vectors(db)
     for version_id in waiting:
         process_version.send(str(version_id))
-    return len(waiting)
+    return len(waiting) + len(unsearchable) + len(outdated)
 
 
 def document_versions(db: Session, document: Document) -> list[Version]:

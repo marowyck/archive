@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, model_validator
 
 from .models import Block, Document, Step, Version, Workspace
 
@@ -114,6 +114,37 @@ class CollectionUpdate(BaseModel):
 
 class DocumentIds(BaseModel):
     ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class Chunking(BaseModel):
+    strategy: Literal["structural", "recursive", "semantic", "fixed"]
+    size: int = Field(ge=64, le=450)  # the local model reads 512, and the title needs a few
+    overlap: int = Field(ge=0, le=200)
+
+    @model_validator(mode="after")
+    def _fits(self) -> Chunking:
+        if self.overlap > self.size // 2:
+            raise ValueError("the overlap can be at most half of the size")
+        return self
+
+
+class Filters(BaseModel):
+    collections: list[uuid.UUID] = Field(default=[], max_length=50)
+    documents: list[uuid.UUID] = Field(default=[], max_length=200)
+    kinds: list[str] = Field(default=[], max_length=20)
+    tags: list[Tag] = Field(default=[], max_length=30)
+    category: str = Field(default="", max_length=60)
+    author: str = Field(default="", max_length=300)
+    language: str = Field(default="", max_length=5)
+    since: Day = ""
+    until: Day = ""
+
+
+class SearchRequest(BaseModel):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    mode: Literal["hybrid", "semantic", "keyword"] = "hybrid"
+    filters: Filters = Filters()
+    limit: int = Field(default=20, ge=1, le=50)
 
 
 def step_out(step: Step) -> dict[str, Any]:

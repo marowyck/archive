@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import storage
 from ..models import Document, Version, now
+from .indexing import forget_unused_vectors
 
 TERMINAL = ("completed", "failed")
 
@@ -117,6 +118,7 @@ def delete_document(db: Session, document: Document) -> None:
         )
     )
     db.commit()
+    forget_unused_vectors(db, workspace_id)
     for digest in digests - still_used:
         storage.delete(storage.original_key(workspace_id, str(digest)))
 

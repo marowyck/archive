@@ -6,6 +6,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import numpy as np
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     DateTime,
@@ -17,7 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -64,6 +66,9 @@ class LoginSession(Identified, Base):
     user: Mapped[User] = relationship()
 
 
+DEFAULT_CHUNKING = {"strategy": "structural", "size": 320, "overlap": 40}
+
+
 class Workspace(Identified, Base):
     __tablename__ = "workspaces"
 
@@ -71,6 +76,10 @@ class Workspace(Identified, Base):
     description: Mapped[str] = mapped_column(String(500), default="")
     color: Mapped[str] = mapped_column(String(20), default="lavender")
     mark: Mapped[str] = mapped_column(String(20), default="orbit")
+    # How new documents are split. Only documents processed after a change use it.
+    chunking: Mapped[dict[str, Any]] = mapped_column(default=lambda: dict(DEFAULT_CHUNKING))
+    # The vectors that searches read. It changes only when every document has the new ones.
+    space_id: Mapped[int | None] = mapped_column(_keep("embedding_spaces.id"))
 
 
 class Membership(Base):
@@ -147,6 +156,9 @@ class Version(Identified, Base):
     details: Mapped[dict[str, Any]] = mapped_column(default=dict)  # what the file says about itself
     warnings: Mapped[list[Any]] = mapped_column(default=list)
     engine: Mapped[str] = mapped_column(String(20), default="")
+    chunking: Mapped[dict[str, Any]] = mapped_column(
+        default=dict
+    )  # what its passages were made with
     updated_at: Mapped[datetime] = mapped_column(default=now)
     finished_at: Mapped[datetime | None]
     document: Mapped[Document] = relationship(foreign_keys=[document_id])
@@ -186,6 +198,76 @@ class Block(Base):
     lines: Mapped[list[Any]]  # where each line sits on its page
     start: Mapped[int]
     end: Mapped[int]
+
+
+class Chunk(Base):
+    """A passage: what searches find and what answers cite."""
+
+    __tablename__ = "chunks"
+    __table_args__ = (
+        UniqueConstraint("version_id", "position"),
+        Index("ix_chunks_search", "search", postgresql_using="gin"),
+        Index("ix_chunks_digest", "workspace_id", "digest"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"))
+    version_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("versions.id"))
+    position: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(10))  # text, table or reference
+    text: Mapped[str] = mapped_column(Text)  # exactly versions.text[start:end]
+    context: Mapped[str] = mapped_column(Text, default="")  # header of a table that was split
+    section: Mapped[list[Any]]
+    page: Mapped[int | None]
+    last_page: Mapped[int | None]
+    location: Mapped[str] = mapped_column(String(200))
+    start: Mapped[int]
+    end: Mapped[int]
+    tokens: Mapped[int]
+    config: Mapped[str] = mapped_column(String(20))  # text search configuration of its language
+    digest: Mapped[str] = mapped_column(String(64))  # of what was turned into a vector
+    search: Mapped[Any] = mapped_column(TSVECTOR, deferred=True)
+    version: Mapped[Version] = relationship()
+
+
+class EmbeddingSpace(Base):
+    """Vectors can only be compared inside one space: the same model and the same size."""
+
+    __tablename__ = "embedding_spaces"
+    __table_args__ = (UniqueConstraint("provider", "model", "dimensions"),)
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(200))
+    dimensions: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Embedding(Base):
+    """One vector for each different text in a workspace, so equal passages are computed once."""
+
+    __tablename__ = "embeddings"
+
+    space_id: Mapped[int] = mapped_column(_cascade("embedding_spaces.id"), primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, _cascade("workspaces.id"), primary_key=True
+    )
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    vector: Mapped[np.ndarray] = mapped_column(Vector())
+
+
+class Search(Identified, Base):
+    """What was asked and how the answer was found, to explain and to measure searches."""
+
+    __tablename__ = "searches"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("users.id"))
+    query: Mapped[str] = mapped_column(Text)
+    mode: Mapped[str] = mapped_column(String(10))
+    filters: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    results: Mapped[int]
+    trace: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
 class Collection(Identified, Base):

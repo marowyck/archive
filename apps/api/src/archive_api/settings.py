@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,14 +36,26 @@ class Settings(BaseSettings):
     extraction_memory_mb: int = 2048
     pipeline_seconds: int = 3600
 
+    embedding_provider: Literal["local", "openai"] = "local"
+    models_folder: str = "/models"
+    # For any server with the OpenAI format, such as Ollama. Not used by the local model.
+    embedding_url: str = ""
+    embedding_key: SecretStr = SecretStr("")
+    embedding_model: str = ""
+    embedding_dimensions: int = Field(default=1536, ge=8, le=2000)  # limit of the index
+
     @property
     def secure_cookies(self) -> bool:
         return self.public_url.startswith("https://")
 
     @model_validator(mode="after")
-    def _refuse_example_secret(self) -> Settings:
+    def _check(self) -> Settings:
         if self.secret_key.get_secret_value().startswith("change-me"):
             raise ValueError("ARCHIVE_SECRET_KEY still has the example value")
+        if self.embedding_provider == "openai" and not (
+            self.embedding_url and self.embedding_model
+        ):
+            raise ValueError("Set ARCHIVE_EMBEDDING_URL and ARCHIVE_EMBEDDING_MODEL")
         return self
 
 
