@@ -56,7 +56,11 @@ class Site(httpcore.SyncBackend):
 
 @pytest.fixture
 def site(monkeypatch):
+    real = socket.getaddrinfo
+
     def resolver(host, *a, **k):
+        if not str(host).endswith(".example"):
+            return real(host, *a, **k)  # Redis and the database also use this function
         return [(0, 0, 0, "", ("10.0.0.9" if host == "inside.example" else "93.184.215.14", 80))]
 
     monkeypatch.setattr(socket, "getaddrinfo", resolver)
