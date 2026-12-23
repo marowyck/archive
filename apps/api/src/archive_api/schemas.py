@@ -140,6 +140,28 @@ class Filters(BaseModel):
     until: Day = ""
 
 
+class ConversationCreate(BaseModel):
+    filters: Filters = Filters()
+
+
+class ConversationUpdate(BaseModel):
+    title: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ] = None
+    filters: Filters | None = None
+
+
+class Question(BaseModel):
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+
+
+class Feedback(BaseModel):
+    value: Literal[1, -1] | None
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+
+
 class SearchRequest(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     mode: Literal["hybrid", "semantic", "keyword"] = "hybrid"

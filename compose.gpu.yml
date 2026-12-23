@@ -1,0 +1,8 @@
+# Lets Ollama use an NVIDIA card:
+#   docker compose -f compose.yml -f compose.gpu.yml --profile ollama up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]

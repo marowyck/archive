@@ -270,6 +270,72 @@ class Search(Identified, Base):
     trace: Mapped[dict[str, Any]] = mapped_column(default=dict)
 
 
+class Conversation(Identified, Base):
+    """Only the person who started it can see it."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (Index("ix_conversations_owner", "workspace_id", "user_id", "updated_at"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"))
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("users.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    filters: Mapped[dict[str, Any]] = mapped_column(default=dict)  # what it may read
+    updated_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Answer(Identified, Base):
+    """A question and what was answered. Asking again keeps the earlier answer, hidden."""
+
+    __tablename__ = "answers"
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, _cascade("conversations.id"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(10), default="question")  # or summary
+    question: Mapped[str] = mapped_column(Text)
+    searched: Mapped[str] = mapped_column(Text, default="")  # the question with its context
+    # working, answered, insufficient, unverified, stopped or failed
+    status: Mapped[str] = mapped_column(String(12), default="working", index=True)
+    statements: Mapped[list[Any]] = mapped_column(default=list)
+    error: Mapped[str] = mapped_column(Text, default="")
+    replaced: Mapped[bool] = mapped_column(default=False)
+    search_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("searches.id"))
+    passages_read: Mapped[int] = mapped_column(default=0)
+    passages_total: Mapped[int | None]  # for a summary, how many the document has
+    model: Mapped[str] = mapped_column(String(200), default="")
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+    cost_usd: Mapped[float | None]
+    timings: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    feedback: Mapped[int | None]  # 1 or -1
+    feedback_note: Mapped[str] = mapped_column(String(1000), default="")
+    finished_at: Mapped[datetime | None]
+    conversation: Mapped[Conversation] = relationship()
+    citations: Mapped[list[AnswerCitation]] = relationship(
+        order_by="AnswerCitation.number", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class AnswerCitation(Identified, Base):
+    """A quotation that was found in its document. It stays with the version it came from."""
+
+    __tablename__ = "citations"
+
+    answer_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("answers.id"), index=True)
+    number: Mapped[int]
+    document_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("documents.id"), index=True)
+    version_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("versions.id"))
+    title: Mapped[str] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(10))
+    quote: Mapped[str] = mapped_column(Text)  # exactly versions.text[start:end]
+    start: Mapped[int]
+    end: Mapped[int]
+    page: Mapped[int | None]
+    location: Mapped[str] = mapped_column(String(200))
+    section: Mapped[list[Any]]
+    document: Mapped[Document | None] = relationship()
+
+
 class Collection(Identified, Base):
     __tablename__ = "collections"
 

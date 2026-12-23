@@ -11,7 +11,8 @@ from . import __doc__ as description
 from . import embeddings, logs, storage
 from .deps import Db, get_redis
 from .middleware import BodyLimit, SecurityHeaders
-from .routers import auth, collections, documents, search, workspaces
+from .routers import auth, collections, conversations, documents, search, workspaces
+from .services import answers
 from .settings import get_settings
 
 
@@ -19,6 +20,7 @@ from .settings import get_settings
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await run_in_threadpool(storage.ensure_bucket)
     await run_in_threadpool(embeddings.configured)  # so the first search does not wait for it
+    await run_in_threadpool(answers.recover)
     yield
 
 
@@ -37,7 +39,7 @@ app.add_middleware(SecurityHeaders)
 app.add_middleware(logs.RequestLog)
 
 v1 = APIRouter(prefix="/api/v1")
-for module in (auth, workspaces, documents, collections, search):
+for module in (auth, workspaces, documents, collections, search, conversations):
     v1.include_router(module.router)
 app.include_router(v1)
 

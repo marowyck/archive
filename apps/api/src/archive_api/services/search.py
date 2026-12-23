@@ -73,9 +73,11 @@ class Found:
     timings: dict[str, int]
     semantic: list[tuple[int, float]] = field(default_factory=list)
     keyword: list[tuple[int, float]] = field(default_factory=list)
+    local: bool = True  # the similarities come from the model in the image
+    coverage: float = 0.0  # share of the weight of the question that the best passages contain
 
 
-class _Clock:
+class Clock:
     def __init__(self) -> None:
         self.timings: dict[str, int] = {}
         self.started = self.last = time.perf_counter()
@@ -93,7 +95,7 @@ def search(
     db: Session, workspace: Workspace, query: str, filters: Filters | None = None,
     mode: str = "hybrid", limit: int = 20,
 ) -> Found:  # fmt: skip
-    clock = _Clock()
+    clock = Clock()
     phrases, excluded = _PHRASE.findall(query), _EXCLUDED.findall(query)
     plain = _EXCLUDED.sub(" ", query).replace('"', " ").strip()
     conditions = _conditions(db, workspace.id, filters or Filters())
@@ -133,7 +135,41 @@ def search(
     hits = sorted(hits, key=lambda hit: -hit.score)[:limit]
     _highlight(db, hits, words)
     clock.lap("load")
-    return Found(hits, words, warnings, clock.finish(), semantic, keyword)
+    return Found(
+        hits, words, warnings, clock.finish(), semantic, keyword,
+        local=get_settings().embedding_provider == "local",
+        coverage=_coverage(hits, words),
+    )  # fmt: skip
+
+
+def _coverage(hits: list[Hit], words: list[Word]) -> float:
+    """From the highlights, so a word counts in any of its forms."""
+    total = sum(word.weight for word in words)
+    if not total:
+        return 0.0
+    seen = {
+        fold(hit.chunk.text[start:end]).lower() for hit in hits[:5] for start, end in hit.highlights
+    }
+    # Two forms of a word share their beginning: "failure" and "failures".
+    found = [w for w in words if any(s[:5] == w.text[:5] for s in seen)]
+    return sum(word.weight for word in found) / total
+
+
+# Measured with multilingual-e5-small, whose scores are all high. See docs/search.md.
+CLEARLY_CLOSE, CLEARLY_FAR = 0.82, 0.77
+
+
+def is_enough(found: Found) -> bool:
+    """Whether the passages have something to do with the question, before a model reads them.
+
+    It only stops the clear cases. The model can still say that the passages do not answer.
+    """
+    if not found.hits:
+        return False
+    best = max((s for _, s in found.semantic), default=None)
+    if best is None or not found.local or best >= CLEARLY_CLOSE:
+        return True
+    return best >= CLEARLY_FAR or found.coverage >= 0.5
 
 
 def _conditions(db: Session, workspace_id: uuid.UUID, filters: Filters) -> list[Any]:
@@ -174,7 +210,7 @@ def _current(query: Select[Any]) -> Select[Any]:
 
 def _semantic(
     db: Session, workspace: Workspace, query: str, conditions: list[Any], warnings: list[str],
-    clock: _Clock,
+    clock: Clock,
 ) -> list[tuple[int, float]]:  # fmt: skip
     space = db.get(EmbeddingSpace, workspace.space_id) if workspace.space_id else None
     if space is None:

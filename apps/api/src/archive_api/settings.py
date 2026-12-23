@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,6 +44,19 @@ class Settings(BaseSettings):
     embedding_model: str = ""
     embedding_dimensions: int = Field(default=1536, ge=8, le=2000)  # limit of the index
 
+    # The model that writes answers. Empty turns answers off, and everything else keeps working.
+    ai_provider: Literal["", "anthropic", "openai"] = ""
+    ai_url: str = ""
+    ai_key: SecretStr = SecretStr("")
+    ai_model: str = ""
+    ai_temperature: float | None = None
+    ai_context_tokens: int = Field(default=3000, ge=500, le=100_000)  # of passages per question
+
+    @field_validator("ai_temperature", mode="before")
+    @classmethod
+    def _empty_is_none(cls, value: object) -> object:
+        return None if value == "" else value
+
     @property
     def secure_cookies(self) -> bool:
         return self.public_url.startswith("https://")
@@ -56,6 +69,10 @@ class Settings(BaseSettings):
             self.embedding_url and self.embedding_model
         ):
             raise ValueError("Set ARCHIVE_EMBEDDING_URL and ARCHIVE_EMBEDDING_MODEL")
+        if self.ai_provider == "openai" and not (self.ai_url and self.ai_model):
+            raise ValueError("Set ARCHIVE_AI_URL and ARCHIVE_AI_MODEL")
+        if self.ai_provider == "anthropic" and not self.ai_key.get_secret_value():
+            raise ValueError("Set ARCHIVE_AI_KEY")
         return self
 
 

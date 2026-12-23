@@ -9,11 +9,11 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 from archive_engine.sniff import identify
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import storage
-from ..models import Document, Version, now
+from ..models import AnswerCitation, Document, Version, now
 from .indexing import forget_unused_vectors
 
 TERMINAL = ("completed", "failed")
@@ -107,6 +107,13 @@ def delete_document(db: Session, document: Document) -> None:
                 Version.document_id == document.id, Version.digest.is_not(None)
             )
         )
+    )
+    # Answers keep their sentences, but not words copied from a document that is gone.
+    db.execute(
+        update(AnswerCitation)
+        .where(AnswerCitation.document_id == document.id)
+        .values(quote="", section=[])
+        .execution_options(synchronize_session=False)
     )
     db.delete(document)
     db.flush()
