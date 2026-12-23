@@ -12,7 +12,10 @@ export async function check(page: Page, name: string) {
   await expect(page).toHaveTitle(/Archive/); // it arrives a moment after the page changes
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes[0].html}`), `${name} is accessible`).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const overflow = await page.evaluate(() => {
+    const main = document.querySelector("main") ?? document.body;
+    return Math.max(document.documentElement.scrollWidth - window.innerWidth, main.scrollWidth - main.clientWidth);
+  });
   expect.soft(overflow, `${name} fits the screen`).toBeLessThanOrEqual(0);
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
