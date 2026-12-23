@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import storage
 from ..models import AnswerCitation, Document, Version, now
+from . import graph
 from .indexing import forget_unused_vectors
 
 TERMINAL = ("completed", "failed")
@@ -117,6 +118,7 @@ def delete_document(db: Session, document: Document) -> None:
     )
     db.delete(document)
     db.flush()
+    graph.forget_unused(db, document.workspace_id)
     still_used = set(
         db.scalars(
             select(Version.digest)

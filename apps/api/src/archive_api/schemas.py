@@ -18,6 +18,17 @@ Mark = Literal["orbit", "strata", "lattice", "lens", "spiral", "beacon"]
 Role = Literal["viewer", "editor", "owner"]
 
 
+# The same lists as in archive_engine.graph, which a test compares.
+EntityKind = Literal[
+    "person", "organization", "place", "project", "technology", "concept", "event", "publication",
+    "date",
+]  # fmt: skip
+RelationKind = Literal[
+    "developed_by", "belongs_to", "depends_on", "located_in", "cites", "complements",
+    "contradicts", "application_of", "evolution_of", "related_to",
+]  # fmt: skip
+
+
 class Register(BaseModel):
     name: Name
     email: Email
@@ -149,6 +160,25 @@ class ConversationUpdate(BaseModel):
         str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
     ] = None
     filters: Filters | None = None
+
+
+class EntityUpdate(BaseModel):
+    name: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ] = None
+    kind: EntityKind | None = None
+
+
+class EntityMerge(BaseModel):
+    into: uuid.UUID
+
+
+class GraphBuild(BaseModel):
+    documents: list[uuid.UUID] = Field(default=[], max_length=1000)  # none means every document
+
+
+class GraphSettings(BaseModel):
+    automatic: bool
 
 
 class Question(BaseModel):

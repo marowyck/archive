@@ -11,7 +11,7 @@ from . import __doc__ as description
 from . import embeddings, logs, storage
 from .deps import Db, get_redis
 from .middleware import BodyLimit, SecurityHeaders
-from .routers import auth, collections, conversations, documents, search, workspaces
+from .routers import auth, collections, conversations, documents, graph, search, workspaces
 from .services import answers
 from .settings import get_settings
 
@@ -39,7 +39,7 @@ app.add_middleware(SecurityHeaders)
 app.add_middleware(logs.RequestLog)
 
 v1 = APIRouter(prefix="/api/v1")
-for module in (auth, workspaces, documents, collections, search, conversations):
+for module in (auth, workspaces, documents, collections, search, conversations, graph):
     v1.include_router(module.router)
 app.include_router(v1)
 

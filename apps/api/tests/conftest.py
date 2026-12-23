@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -96,7 +97,8 @@ def work():
         worker = dramatiq.Worker(broker, worker_threads=1, worker_timeout=50)
         worker.start()
         try:
-            broker.join("default", timeout=100_000)
+            for queue in ("default", "graph"):
+                broker.join(queue, timeout=100_000)
             worker.join()
         finally:
             worker.stop()
@@ -144,3 +146,28 @@ def read_each_file_once(monkeypatch):
         return [_vectors[text] for text in texts]
 
     monkeypatch.setattr(LocalEmbedder, "passages", remembered)
+
+
+class FakeModel:
+    """Answers with what a test prepared, and keeps what it was asked."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.prompts: list[tuple[str, str]] = []
+        self.replies: list = []
+        self.during = None
+
+    def stream(self, system, prompt, schema, usage, limit=4000):
+        self.prompts.append((system, prompt))
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        text = reply if isinstance(reply, str) else json.dumps(reply)
+        for i in range(0, len(text), 20):
+            if self.during:
+                self.during()
+            yield text[i : i + 20]
+        usage.model = "fake"
+        usage.input_tokens += 100
+        usage.output_tokens += 10

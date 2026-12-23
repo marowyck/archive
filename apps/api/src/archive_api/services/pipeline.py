@@ -28,7 +28,7 @@ from ..db import get_engine, new_session
 from ..embeddings import EmbeddingError
 from ..models import Block, Document, Step, Version, now
 from ..settings import get_settings
-from . import indexing
+from . import graph, indexing
 from .documents import TERMINAL, Duplicate, fetch_original, store_file
 
 log = logging.getLogger("archive.pipeline")
@@ -138,6 +138,8 @@ def _complete(db: Session, version: Version) -> None:
         document.updated_at = now()
     version.status, version.finished_at = "completed", now()
     db.commit()
+    if document.current_id == version.id:
+        graph.follow(db, version)
 
 
 # --- steps ---------------------------------------------------------------------------------

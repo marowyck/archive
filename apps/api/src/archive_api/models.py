@@ -80,6 +80,8 @@ class Workspace(Identified, Base):
     chunking: Mapped[dict[str, Any]] = mapped_column(default=lambda: dict(DEFAULT_CHUNKING))
     # The vectors that searches read. It changes only when every document has the new ones.
     space_id: Mapped[int | None] = mapped_column(_keep("embedding_spaces.id"))
+    # Read every new document for the graph, not only the ones that somebody asks for.
+    graph_automatic: Mapped[bool] = mapped_column(default=False)
 
 
 class Membership(Base):
@@ -254,6 +256,93 @@ class Embedding(Base):
     )
     digest: Mapped[str] = mapped_column(String(64), primary_key=True)
     vector: Mapped[np.ndarray] = mapped_column(Vector())
+
+
+class Entity(Identified, Base):
+    __tablename__ = "entities"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(20))
+
+
+class EntityName(Base):
+    """Every form that leads to an entity. Joining two entities moves their names."""
+
+    __tablename__ = "entity_names"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, _cascade("workspaces.id"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("entities.id"), index=True)
+
+
+class Reading(Base):
+    """A passage that a model reads for the graph. It has its own place in the text, so splitting
+    the document in another way does not touch it."""
+
+    __tablename__ = "readings"
+    __table_args__ = (
+        UniqueConstraint("version_id", "start"),
+        Index("ix_readings_digest", "workspace_id", "digest"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"))
+    version_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("versions.id"))
+    start: Mapped[int]
+    end: Mapped[int]
+    page: Mapped[int | None]
+    context: Mapped[str] = mapped_column(Text, default="")
+    digest: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10), default="waiting", index=True)  # done, failed
+    error: Mapped[str] = mapped_column(Text, default="")
+    # What was checked and kept, with places inside the passage. A later version of the document
+    # with the same passage uses it again.
+    result: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+    duration_ms: Mapped[int | None]
+    finished_at: Mapped[datetime | None]
+    version: Mapped[Version] = relationship()
+
+
+class Mention(Base):
+    __tablename__ = "mentions"
+    __table_args__ = (UniqueConstraint("reading_id", "entity_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    reading_id: Mapped[int] = mapped_column(_cascade("readings.id"))
+    entity_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("entities.id"), index=True)
+    start: Mapped[int]  # in the text of the version
+    end: Mapped[int]
+
+
+class Relation(Identified, Base):
+    """Stated by a document. What Archive only suspects is computed when asked, never stored."""
+
+    __tablename__ = "relations"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", "kind"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"), index=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("entities.id"))
+    target_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("entities.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+
+
+class Evidence(Base):
+    """The sentence that shows a relation."""
+
+    __tablename__ = "evidence"
+    __table_args__ = (UniqueConstraint("relation_id", "reading_id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    relation_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("relations.id"))
+    reading_id: Mapped[int] = mapped_column(_cascade("readings.id"), index=True)
+    start: Mapped[int]
+    end: Mapped[int]
 
 
 class Search(Identified, Base):
