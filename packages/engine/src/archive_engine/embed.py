@@ -16,6 +16,31 @@ import onnxruntime  # noqa: E402
 WINDOW = 512  # tokens the model reads. The rest would be ignored.
 
 
+def load(folder: Path, threads: int) -> tuple[Tokenizer, onnxruntime.InferenceSession]:
+    tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
+    tokenizer.no_padding()
+    tokenizer.no_truncation()
+    # Words such as "</s>" in a document are read as text, not as commands to the model.
+    tokenizer.encode_special_tokens = True
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = min(threads, os.cpu_count() or 1)
+    options.enable_cpu_mem_arena = False  # memory goes back after a long document
+    session = onnxruntime.InferenceSession(
+        str(folder / "model.onnx"), options, providers=["CPUExecutionProvider"]
+    )
+    return tokenizer, session
+
+
+def pad(rows: list[list[int]]) -> tuple[np.ndarray, np.ndarray]:
+    """Rows of tokens as one table, and which of its cells are real."""
+    width = max(len(row) for row in rows)
+    ids = np.ones((len(rows), width), dtype=np.int64)  # 1 is the padding token
+    mask = np.zeros_like(ids)
+    for i, row in enumerate(rows):
+        ids[i, : len(row)], mask[i, : len(row)] = row, 1
+    return ids, mask
+
+
 class LocalEmbedder:
     """multilingual-e5-small. It was trained with a different prefix for each side of a search."""
 
@@ -23,17 +48,7 @@ class LocalEmbedder:
     dimensions = 384
 
     def __init__(self, folder: Path, threads: int = 2) -> None:
-        self.tokenizer = Tokenizer.from_file(str(folder / "tokenizer.json"))
-        self.tokenizer.no_padding()
-        self.tokenizer.no_truncation()
-        # Words such as "</s>" in a document are read as text, not as commands to the model.
-        self.tokenizer.encode_special_tokens = True
-        options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = min(threads, os.cpu_count() or 1)
-        options.enable_cpu_mem_arena = False  # memory goes back after a long document
-        self.session = onnxruntime.InferenceSession(
-            str(folder / "model.onnx"), options, providers=["CPUExecutionProvider"]
-        )
+        self.tokenizer, self.session = load(folder, threads)
         self.inputs = {item.name for item in self.session.get_inputs()}
 
     def token_starts(self, text: str) -> list[int]:
@@ -62,11 +77,7 @@ class LocalEmbedder:
         return ids if len(ids) <= WINDOW else [*ids[: WINDOW - 1], ids[-1]]
 
     def _run(self, rows: list[list[int]]) -> np.ndarray:
-        width = max(len(row) for row in rows)
-        ids = np.ones((len(rows), width), dtype=np.int64)  # 1 is the padding token
-        mask = np.zeros_like(ids)
-        for i, row in enumerate(rows):
-            ids[i, : len(row)], mask[i, : len(row)] = row, 1
+        ids, mask = pad(rows)
         feed = {"input_ids": ids, "attention_mask": mask, "token_type_ids": np.zeros_like(ids)}
         hidden = self.session.run(None, {k: v for k, v in feed.items() if k in self.inputs})[0]
         weights = mask[..., None].astype(np.float32)
