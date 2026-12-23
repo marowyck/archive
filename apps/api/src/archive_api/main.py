@@ -40,7 +40,8 @@ app = FastAPI(
     title="Archive API",
     version="1",
     description=description or "",
-    docs_url="/api/docs",
+    # The page for reading the schema loads scripts from another site, beside the session cookie.
+    docs_url=None,
     redoc_url=None,
     openapi_url="/api/openapi.json",
     lifespan=_lifespan,

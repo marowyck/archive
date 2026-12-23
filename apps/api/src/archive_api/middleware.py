@@ -53,8 +53,12 @@ class SecurityHeaders:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         async def respond(message: Message) -> None:
             if message["type"] == "http.response.start":
+                sent = list(message.get("headers", []))
+                if not any(name.lower() == b"content-security-policy" for name, _ in sent):
+                    policy = b"default-src 'none'; frame-ancestors 'none'"
+                    sent.append((b"content-security-policy", policy))
                 message["headers"] = [
-                    *message.get("headers", []),
+                    *sent,
                     (b"x-content-type-options", b"nosniff"),
                     (b"cache-control", b"no-store"),
                     (b"referrer-policy", b"no-referrer"),

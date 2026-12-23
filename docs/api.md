@@ -1,7 +1,7 @@
 # API
 
-Base address: `/api/v1`. The full schema is generated from the code, at `/api/docs` on a running
-server.
+Base address: `/api/v1`. The full schema is generated from the code, at `/api/openapi.json` on a
+running server.
 
 ## Authentication
 
