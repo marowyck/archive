@@ -41,6 +41,8 @@ log = logging.getLogger("archive.evaluation")
 
 BY_CODE = ("precision", "recall", "reciprocal_rank", "ndcg", "refused", "citation_accuracy",
            "evidence_cited")  # fmt: skip
+# A model that is away for a moment should not end a run that already took an hour.
+PAUSES = (10, 60)
 BY_MODEL = ("faithfulness", "answer_relevance", "context_relevance", "correctness")
 
 
@@ -278,7 +280,14 @@ def _measure(db: Session, evaluation: Evaluation, case: Case) -> dict[str, Any]:
         }  # fmt: skip
     model = get_model()
     if settings["answers"] and model:
-        result |= _answer(db, evaluation, case, copy, originals, expected, model)
+        for pause in (*PAUSES, None):
+            try:
+                result |= _answer(db, evaluation, case, copy, originals, expected, model)
+                break
+            except ModelError:
+                if pause is None:
+                    raise
+                time.sleep(pause)
     return result
 
 

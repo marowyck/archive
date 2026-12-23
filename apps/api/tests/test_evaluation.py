@@ -120,6 +120,7 @@ def model(monkeypatch):
     fake = FakeModel()
     for module in ("services.answers", "services.evaluation", "routers.evaluation"):
         monkeypatch.setattr(f"archive_api.{module}.get_model", lambda: fake)
+    monkeypatch.setattr("archive_api.services.evaluation.PAUSES", (0, 0))
     return fake
 
 
@@ -160,10 +161,17 @@ def test_a_document_cannot_talk_to_the_judge(client, space, work, model):
 
 
 def test_a_broken_model_ends_the_run(client, space, work, model, db):
-    model.replies = [ModelError("The model server could not be reached.")]
+    model.replies = [ModelError("The model server could not be reached.") for _ in range(3)]
     run = evaluate(client, space, dataset(client, space), work, answers=True)
     assert run["status"] == "failed" and "could not be reached" in run["error"]
     assert db.scalar(select(func.count()).select_from(Workspace)) == 1
+
+
+def test_a_model_that_comes_back_does_not_end_the_run(client, space, work, model):
+    away = ModelError("The model server could not be reached.")
+    model.replies = [away, away, answer(LAMP, "It was lit on 14 March 1887.")]
+    run = evaluate(client, space, dataset(client, space, CASES[:1]), work, answers=True)
+    assert run["status"] == "done" and run["results"][0]["status"] == "answered"
 
 
 def test_an_interrupted_run_continues(client, space, work, db):
