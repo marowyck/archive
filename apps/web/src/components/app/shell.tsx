@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ChevronsUpDown, Compass, FolderTree, Gauge, LayoutGrid, LibraryBig, LogOut, Menu, MessagesSquare, NotebookPen, Search as SearchIcon, SlidersHorizontal, UserRound, Waypoints, X, type LucideIcon } from "lucide-react";
+import { Activity, ChartColumn, ChevronsUpDown, Compass, FolderTree, Gauge, LayoutGrid, LibraryBig, LogOut, Menu, MessagesSquare, NotebookPen, Search as SearchIcon, SlidersHorizontal, UserRound, Waypoints, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
@@ -30,6 +30,7 @@ const WORKSPACE_ITEMS: Item[] = [
   { href: "/notes", text: "Notes", icon: NotebookPen },
   { href: "/queue", text: "Processing", icon: Activity },
   { href: "/quality", text: "Quality", icon: Gauge },
+  { href: "/analytics", text: "Analytics", icon: ChartColumn },
   { href: "/settings", text: "Settings", icon: SlidersHorizontal },
 ];
 

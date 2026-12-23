@@ -453,3 +453,75 @@ export type EvaluationResult = Partial<Record<Metric, number>> & {
 export interface DetailedEvaluation extends Evaluation {
   results: EvaluationResult[];
 }
+
+export interface StageTime {
+  name: string;
+  usual_ms: number | null;
+  slow_ms: number | null;
+}
+
+export interface Analytics {
+  days: number;
+  contents: Record<"documents" | "versions" | "passages" | "vectors" | "entities" | "bytes", number>;
+  daily: { day: string; documents: number; searches: number; answers: number }[];
+  processing: (StageTime & { done: number; failed: number })[];
+  searches: { total: number; empty: number; warned: number; stages: (StageTime & { count: number })[] };
+  answers: {
+    by_status: Record<string, number>;
+    stages: (StageTime & { count: number })[];
+    models: { model: string; answers: number; input_tokens: number; output_tokens: number; cost_usd: number | null }[];
+    good: number;
+    bad: number;
+  };
+  graph: { done: number; failed: number; usual_ms: number | null; slow_ms: number | null };
+  failures: { id: string; title: string; kind: Kind; error: string; at: string }[];
+}
+
+export interface PastSearch {
+  id: string;
+  query: string;
+  mode: string;
+  results: number;
+  total_ms: number | null;
+  answer: string | null;
+  feedback: number | null;
+  created_at: string;
+}
+
+export interface SearchTrace {
+  id: string;
+  query: string;
+  mode: string;
+  created_at: string;
+  timings: Record<string, number>;
+  warnings: string[];
+  words: { text: string; weight: number }[];
+  models: { embedding?: string | null; reranker?: string | null };
+  candidates: { semantic: number; keyword: number };
+  passages: {
+    score: number;
+    rerank: number | null;
+    semantic: [rank: number, similarity: number] | null;
+    keyword: [rank: number, score: number] | null;
+    document_id: string | null;
+    title: string | null;
+    document_kind: Kind;
+    version_id: string | null;
+    page: number | null;
+    start: number;
+    end: number;
+    quote: string;
+    current: boolean;
+  }[];
+  answer: {
+    conversation_id: string;
+    question: string;
+    status: string;
+    error: string;
+    model: string;
+    passages_read: number;
+    input_tokens: number;
+    output_tokens: number;
+    timings: Record<string, number>;
+  } | null;
+}

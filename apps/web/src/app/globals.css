@@ -17,6 +17,9 @@
   --color-sky: #8dbce8;
   --color-critical: #f3708a;
 
+  /* Marks of charts: lavender, dark enough for a large area. */
+  --color-chart: #8f7dd6;
+
   --font-sans: var(--font-sometype);
   --font-mono: var(--font-sometype);
   --font-serif: var(--font-newsreader);
