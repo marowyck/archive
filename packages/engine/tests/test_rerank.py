@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from archive_engine.rerank import LocalReranker
 
-FOLDER = Path(__file__).parents[3] / "models" / LocalReranker.model
+MODELS = Path(os.environ.get("ARCHIVE_MODELS", Path(__file__).parents[3] / "models"))
+FOLDER = MODELS / LocalReranker.model
 pytestmark = pytest.mark.skipif(not FOLDER.exists(), reason="The model was not downloaded")
 
 
