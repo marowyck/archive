@@ -21,8 +21,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install ruff==0.17.8
-      - run: ruff check apps packages
-      - run: ruff format --check apps packages
+      - run: ruff check apps packages scripts
+      - run: ruff format --check apps packages scripts
 
   api:
     runs-on: ubuntu-latest
@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose -f compose.test.yml build test
       - run: docker compose -f compose.test.yml run --rm test
+      - run: docker compose -f compose.test.yml run --rm --no-deps --workdir /app/packages/engine test python -m pytest -q -p no:cacheprovider
 
   web:
     runs-on: ubuntu-latest
@@ -53,8 +54,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: ./scripts/setup.sh
-      - run: docker compose up --build --detach --wait --wait-timeout 300 web
+      - run: ./scripts/setup.sh && sed -i "s/^ARCHIVE_REGISTRATIONS_PER_HOUR=.*/ARCHIVE_REGISTRATIONS_PER_HOUR=1000/" .env
+      - run: docker compose up --build --detach --wait --wait-timeout 300 web worker
       - uses: pnpm/action-setup@v4
         with: { package_json_file: apps/web/package.json }
       - uses: actions/setup-node@v4
