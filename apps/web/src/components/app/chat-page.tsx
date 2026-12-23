@@ -127,8 +127,8 @@ function History({ conversations, current }: { conversations?: Conversation[]; c
         <ul className="max-h-[70dvh] overflow-y-auto border-t text-xs">
           {conversations.map((c) => (
             <li key={c.id} className="border-b">
-              <Link href={`${page}/chat?c=${c.id}`} aria-current={c.id === current ? "page" : undefined} className={cn("line-clamp-2 break-words px-2 py-2.5", c.id === current ? "bg-raised" : "text-muted hover:text-ink")}>
-                {c.title}
+              <Link href={`${page}/chat?c=${c.id}`} aria-current={c.id === current ? "page" : undefined} className={cn("block px-2 py-2.5", c.id === current ? "bg-raised" : "text-muted hover:text-ink")}>
+                <span className="line-clamp-2 break-words">{c.title}</span>
               </Link>
             </li>
           ))}
