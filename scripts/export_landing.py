@@ -204,7 +204,7 @@ def main(workspace_id: uuid.UUID, graph_id: uuid.UUID) -> dict:
             .order_by(Evaluation.finished_at.desc())
         ):
             key = json.dumps(run.settings, sort_keys=True)
-            if key not in seen:
+            if key not in seen and not run.settings["answers"]:
                 seen.add(key)
                 runs.append({"settings": run.settings, "corpus": run.corpus, "models": run.models,
                              "metrics": run.metrics})  # fmt: skip

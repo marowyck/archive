@@ -113,8 +113,9 @@ function Reply({ asked }: { asked: Asked }) {
     <div aria-live="polite" className="develop p-4 sm:p-6">
       <p className="reading text-xl leading-snug">
         {asked.statements.map((s) => (
-          <span key={s.text}>
+          <span key={s.text} className={s.citations.length ? undefined : "text-muted"}>
             {s.text}
+            {s.citations.length === 0 && <span className="font-mono text-[11px]"> (no source)</span>}
             {s.citations.map((n) => (
               <sup key={n} className="ml-0.5 font-mono text-xs text-apricot">
                 {n}

@@ -39,5 +39,8 @@ interface Landing {
 }
 
 export const landing = run as unknown as Landing;
-export const answered = landing.questions.filter((q) => q.status === "answered");
+const doubted = (q: Asked) => q.statements.some((s) => s.problems.includes("name"));
+export const answered = landing.questions.filter((q) => q.status === "answered" && !doubted(q));
+/** The quotation is real and the sentence is not: it gives the name of someone else. */
+export const wrong = landing.questions.find(doubted);
 export const refused = landing.questions.find((q) => q.status === "insufficient");
