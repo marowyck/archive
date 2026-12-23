@@ -19,6 +19,10 @@ Every document is hostile. The people who run the server and hold `.env` are tru
 | Stolen database | Passwords use Argon2id. Session tokens are hashed. |
 | Cross-site requests and scripts | SameSite cookie, CSRF token and Content-Security-Policy. |
 | Guessing passwords | Limits per account and per address. Visitors cannot choose the address that is counted. |
+| A hostile file | The type comes from the content. Extraction runs in a separate process with memory and time limits. Macros, encrypted files and zip bombs are refused. |
+| A web page that points inside the network | Only public addresses, checked after DNS and at each redirect. |
+| Scripts in a document | HTML is reduced to text. Originals are never shown as HTML from the same site. |
+| A shared file link | Links are signed, expire, and work for one file. |
 
 ## Known limits
 

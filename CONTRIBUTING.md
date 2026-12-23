@@ -18,8 +18,9 @@ docker compose -f compose.yml -f compose.dev.yml up --build -d
 CI runs these, and they have to pass.
 
 ```sh
-ruff check apps packages && ruff format --check apps packages
+ruff check apps packages scripts && ruff format --check apps packages scripts
 docker compose -f compose.test.yml run --rm test
+docker compose -f compose.test.yml run --rm --no-deps --workdir /app/packages/engine test python -m pytest -q -p no:cacheprovider
 (cd apps/web && pnpm lint && pnpm typecheck && pnpm test)
 (cd apps/web && pnpm exec playwright install chromium && pnpm e2e)   # needs the system running
 ```
