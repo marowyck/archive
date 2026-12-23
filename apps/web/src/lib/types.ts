@@ -254,3 +254,81 @@ export interface LanguageModel {
   provider: string | null;
   name: string | null;
 }
+
+export type EntityKind = "person" | "organization" | "place" | "project" | "technology" | "concept" | "event" | "publication" | "date";
+
+export type RelationKind =
+  | "developed_by"
+  | "belongs_to"
+  | "depends_on"
+  | "located_in"
+  | "cites"
+  | "complements"
+  | "contradicts"
+  | "application_of"
+  | "evolution_of"
+  | "related_to";
+
+export interface EntityRef {
+  id: string;
+  name: string;
+  kind: EntityKind;
+}
+
+export interface GraphNode extends EntityRef {
+  mentions: number;
+  documents: number;
+}
+
+export interface GraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  kind: RelationKind;
+  evidence: number;
+}
+
+/** Two entities that share passages although no document states a relation. */
+export interface Suspicion {
+  source: string;
+  target: string;
+  passages: number;
+}
+
+export interface GraphData {
+  total: number;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  suspected: Suspicion[];
+}
+
+export interface Quoted {
+  document_id: string;
+  title: string;
+  document_kind: Kind;
+  version_id: string;
+  page: number | null;
+  start: number;
+  end: number;
+  quote: string;
+}
+
+export interface DetailedEntity extends EntityRef {
+  names: string[];
+  relations: { id: string; kind: RelationKind; outgoing: boolean; entity: EntityRef; evidence: number }[];
+  mentions: Quoted[];
+}
+
+export interface DetailedRelation {
+  id: string;
+  kind: RelationKind;
+  source: EntityRef;
+  target: EntityRef;
+  evidence: Quoted[];
+}
+
+export interface GraphStatus {
+  automatic: boolean;
+  documents: { id: string; title: string; kind: Kind; done: number; waiting: number; failed: number; error: string | null }[];
+  average_ms: number | null;
+}
