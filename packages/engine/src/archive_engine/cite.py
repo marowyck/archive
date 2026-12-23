@@ -55,11 +55,11 @@ def _comparable(text: str) -> tuple[str, list[int]]:
     return "".join(characters), positions
 
 
-def locate(quote: str, text: str) -> tuple[int, int] | None:
+def locate(quote: str, text: str, shortest: int = SHORTEST) -> tuple[int, int] | None:
     """Where a quotation is in a text, or nothing."""
     wanted, _ = _comparable(unicodedata.normalize("NFC", quote).strip(_EDGE + "“”‘’«»"))
     wanted = wanted.strip()
-    if sum(character.isalnum() for character in wanted) < SHORTEST:
+    if sum(character.isalnum() for character in wanted) < shortest:
         return None
     where, positions = _comparable(text)
     # At the edges of words only: "art" is not a quotation from "heart".
