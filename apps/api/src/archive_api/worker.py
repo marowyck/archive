@@ -17,11 +17,13 @@ class Recovery(Middleware):
     """When workers start, continue the documents that a crash or a restart interrupted."""
 
     def after_worker_boot(self, broker, worker) -> None:
-        from .services import graph
+        from .services import discovery, evaluation, graph
         from .services.pipeline import recover
 
         logging.getLogger("archive.worker").info("recovered", extra={"versions": recover()})
         graph.recover()
+        discovery.recover()
+        evaluation.recover()
 
 
 broker = RedisBroker(url=get_settings().redis_url)
@@ -44,3 +46,19 @@ def read_passage(version_id: str) -> None:
 
     if read_next(uuid.UUID(version_id)):
         read_passage.send(version_id)
+
+
+@dramatiq.actor(queue_name="graph", max_retries=0, time_limit=900_000)
+def compare_passages(workspace_id: str) -> None:
+    from .services.discovery import compare_next
+
+    if compare_next(uuid.UUID(workspace_id)):
+        compare_passages.send(workspace_id)
+
+
+@dramatiq.actor(queue_name="graph", max_retries=0, time_limit=3_600_000)
+def evaluate(evaluation_id: str) -> None:
+    from .services.evaluation import step
+
+    if step(uuid.UUID(evaluation_id)):
+        evaluate.send(evaluation_id)

@@ -345,6 +345,76 @@ class Evidence(Base):
     end: Mapped[int]
 
 
+class Comparison(Identified, Base):
+    """Two passages about the same thing, from different documents, that a model compared."""
+
+    __tablename__ = "comparisons"
+    __table_args__ = (UniqueConstraint("workspace_id", "pair"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"))
+    pair: Mapped[str] = mapped_column(String(64))  # of both texts, so nothing is compared twice
+    first_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("versions.id"), index=True)
+    second_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("versions.id"), index=True)
+    # start, end and page of the passage. Later also of the words that disagree.
+    first: Mapped[dict[str, Any]]
+    second: Mapped[dict[str, Any]]
+    similarity: Mapped[float]
+    status: Mapped[str] = mapped_column(String(10), default="waiting", index=True)  # done, failed
+    error: Mapped[str] = mapped_column(Text, default="")
+    contradiction: Mapped[bool] = mapped_column(default=False)
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    dismissed: Mapped[bool] = mapped_column(default=False)
+    model: Mapped[str] = mapped_column(String(200), default="")
+    input_tokens: Mapped[int] = mapped_column(default=0)
+    output_tokens: Mapped[int] = mapped_column(default=0)
+
+
+class Dataset(Identified, Base):
+    """Questions whose right answers are known, to measure searches and answers."""
+
+    __tablename__ = "datasets"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("workspaces.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    cases: Mapped[list[Case]] = relationship(order_by="Case.position", viewonly=True)
+
+
+class Case(Identified, Base):
+    __tablename__ = "cases"
+
+    dataset_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("datasets.id"), index=True)
+    position: Mapped[int]
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text, default="")
+    # [{document_id, quote}]. Empty when the documents do not have the answer.
+    evidence: Mapped[list[Any]] = mapped_column(default=list)
+
+
+class Evaluation(Identified, Base):
+    """One run of a dataset with one configuration, and everything needed to understand it."""
+
+    __tablename__ = "evaluations"
+
+    dataset_id: Mapped[uuid.UUID] = mapped_column(Uuid, _cascade("datasets.id"), index=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("users.id"))
+    # A hidden copy of the workspace, without members. It is deleted when the run ends.
+    copy_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, _keep("workspaces.id"))
+    name: Mapped[str] = mapped_column(String(100), default="")
+    status: Mapped[str] = mapped_column(String(10), default="waiting", index=True)
+    error: Mapped[str] = mapped_column(Text, default="")
+    settings: Mapped[dict[str, Any]]
+    models: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    corpus: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    results: Mapped[list[Any]] = mapped_column(default=list)
+    progress: Mapped[int] = mapped_column(default=0)
+    total: Mapped[int] = mapped_column(default=0)
+    started_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+    dataset: Mapped[Dataset] = relationship()
+
+
 class Search(Identified, Base):
     """What was asked and how the answer was found, to explain and to measure searches."""
 

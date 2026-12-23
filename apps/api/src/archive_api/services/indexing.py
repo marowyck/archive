@@ -61,7 +61,7 @@ def configured_space(db: Session) -> EmbeddingSpace:
     return space
 
 
-def _blocks(db: Session, version: Version) -> list[EngineBlock]:
+def engine_blocks(db: Session, version: Version) -> list[EngineBlock]:
     query = select(Block).where(Block.version_id == version.id).order_by(Block.position)
     return [
         EngineBlock(
@@ -90,7 +90,7 @@ def chunk_version(db: Session, version: Version) -> dict[str, Any]:
     embedder = configured()
     options = Options(**workspace.chunking)
     chunks = chunk(
-        version.text, _blocks(db, version), options,
+        version.text, engine_blocks(db, version), options,
         starts=embedder.token_starts(version.text), embed=embedder.passages,
     )  # fmt: skip
     title, config = _title(version), text_config(version.language)

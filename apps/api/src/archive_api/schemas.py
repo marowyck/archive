@@ -181,6 +181,38 @@ class GraphSettings(BaseModel):
     automatic: bool
 
 
+class Evidence(BaseModel):
+    """Words of a document that answer a question. A file names the document by title or filename."""
+
+    document_id: uuid.UUID | None = None
+    document: str = Field(default="", max_length=300)
+    quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=1000)]
+
+
+class CaseInput(BaseModel):
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
+    evidence: list[Evidence] = Field(default=[], max_length=10)
+
+
+class DatasetCreate(BaseModel):
+    name: Name
+    description: Description = ""
+    cases: list[CaseInput] = Field(default=[], max_length=200)
+
+
+class EvaluationCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    chunking: Chunking | None = None  # nothing keeps the passages of the workspace
+    mode: Literal["hybrid", "semantic", "keyword"] = "hybrid"
+    k: int = Field(default=5, ge=1, le=20)
+    rerank: bool = False
+    answers: bool = False
+    judge: bool = False
+
+
 class Question(BaseModel):
     question: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)

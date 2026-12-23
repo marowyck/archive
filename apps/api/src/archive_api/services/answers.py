@@ -112,16 +112,22 @@ def _stopped(answer_id: uuid.UUID) -> bool:
     return bool(get_redis().exists(f"stop:{answer_id}"))
 
 
-def run(answer_id: uuid.UUID, tell: Callable[[Event], None]) -> None:
-    """Writes one answer and saves it, whether or not somebody is still listening."""
+def run(
+    answer_id: uuid.UUID, tell: Callable[[Event], None], options: dict[str, Any] | None = None
+) -> list[str]:
+    """Writes one answer and saves it, whether or not somebody is still listening.
+
+    Returns the passages that the model read. `options` go to the search.
+    """
+    read: list[str] = []
     with new_session() as db:
         answer = db.get(Answer, answer_id)
         if answer is None:
-            return
+            return read
         usage = Usage()
         clock = searching.Clock()
         try:
-            _write(db, answer, usage, clock, tell)
+            _write(db, answer, usage, clock, tell, options or {}, read)
         except Stopped:
             answer.status = "stopped"
         except ModelError as error:
@@ -136,6 +142,7 @@ def run(answer_id: uuid.UUID, tell: Callable[[Event], None]) -> None:
         answer.conversation.updated_at = now()
         db.commit()
         tell(("done", answer_out(answer)))
+    return read
 
 
 def recover() -> None:
@@ -151,7 +158,7 @@ def recover() -> None:
 
 def _write(
     db: Session, answer: Answer, usage: Usage, clock: searching.Clock,
-    tell: Callable[[Event], None],
+    tell: Callable[[Event], None], options: dict[str, Any], read: list[str],
 ) -> None:  # fmt: skip
     conversation = answer.conversation
     workspace = db.get_one(Workspace, conversation.workspace_id)
@@ -168,7 +175,7 @@ def _write(
         tell(("step", {"name": "searching"}))
         answer.searched = _standalone(db, answer, model, usage)
         clock.lap("understand")
-        found = searching.search(db, workspace, answer.searched, filters, limit=20)
+        found = searching.search(db, workspace, answer.searched, filters, limit=20, **options)
         entry = searching.record(
             db, workspace, conversation.user_id, answer.searched, "answer", filters, found
         )
@@ -180,6 +187,7 @@ def _write(
         chunks = _within_budget([hit.chunk for hit in found.hits])
         system, request = _RULES, f"Question: {answer.searched}"
     answer.passages_read = len(chunks)
+    read += [chunk.text for chunk in chunks]
     db.commit()
     if not chunks:
         answer.status = "insufficient"
