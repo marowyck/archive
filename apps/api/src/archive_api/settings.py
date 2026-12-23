@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     public_url: str = "http://localhost:3000"
     allow_registration: bool = True
     proxies_in_front: int = 0  # reverse proxies between visitors and the web container
+    registrations_per_hour: int = 10  # from one address
     session_days: int = 14
     invitation_days: int = 7
 
@@ -28,6 +29,11 @@ class Settings(BaseSettings):
 
     max_upload_bytes: int = 100 * 1024 * 1024
     download_link_seconds: int = 300
+    max_page_bytes: int = 20 * 1024 * 1024  # of a page added by its address
+    ocr_languages: str = "eng+por"  # empty turns OCR off
+    extraction_seconds: int = 900
+    extraction_memory_mb: int = 2048
+    pipeline_seconds: int = 3600
 
     @property
     def secure_cookies(self) -> bool:

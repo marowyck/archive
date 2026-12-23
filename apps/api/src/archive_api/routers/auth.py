@@ -24,7 +24,11 @@ def config() -> dict[str, bool]:
     return {"registration": settings.allow_registration}
 
 
-@router.post("/register", status_code=201, dependencies=[limit_by_address("register", 10, 3600)])
+@router.post(
+    "/register",
+    status_code=201,
+    dependencies=[limit_by_address("register", get_settings().registrations_per_hour, 3600)],
+)
 def register(body: Register, response: Response, db: Db) -> dict[str, Any]:
     if not get_settings().allow_registration:
         raise HTTPException(403, "Registration is closed on this server.")
