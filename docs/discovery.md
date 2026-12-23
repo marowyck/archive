@@ -23,6 +23,9 @@ suspicion for you to judge, and you can dismiss it.
 
 One run compares up to 20 pairs. It does not prove that the rest agrees.
 
+**Use a capable model for this.** On our six books, `granite4:micro` compared 18 pairs in three
+minutes and pointed at 4. The quotations were real, and none of the 4 was a contradiction.
+
 ## Versions
 
 **Changes**, in the reader, compares two versions paragraph by paragraph and marks the words that

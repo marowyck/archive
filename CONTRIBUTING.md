@@ -25,7 +25,8 @@ docker compose -f compose.test.yml run --rm --no-deps --workdir /app/packages/en
 (cd apps/web && pnpm exec playwright install chromium && pnpm e2e)   # needs the system running
 ```
 
-The browser tests open <http://localhost:3200>. Set `ARCHIVE_URL` for another address.
+The browser tests open <http://localhost:3200>. Set `ARCHIVE_URL` for another address,
+and `ARCHIVE_E2E_MODEL=1` when a language model is set up.
 
 ## Ground rules
 

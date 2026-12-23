@@ -49,15 +49,55 @@ with an answer and 3 without. First 5 passages, on a laptop.
 
 | Configuration | Recall | MRR | NDCG | Search time |
 | --- | ---: | ---: | ---: | ---: |
-| **Meaning and words (default)** | **0.75** | 0.52 | 0.58 | 115 ms |
-| Meaning and words, reranked | 0.71 | **0.58** | **0.62** | 2.7 s |
+| **Meaning and words (default)** | **0.75** | 0.52 | 0.58 | 118 ms |
+| Meaning and words, reranked | 0.71 | **0.58** | **0.62** | 1.8 s |
 | Meaning and words, fixed passages of 320 tokens | 0.71 | 0.54 | 0.58 | 187 ms |
 | Meaning and words, passages of 160 tokens | 0.67 | 0.46 | 0.51 | 159 ms |
-| Meaning only | 0.63 | 0.39 | 0.45 | 64 ms |
-| Words only | 0.54 | 0.42 | 0.45 | 86 ms |
+| Meaning only | 0.63 | 0.39 | 0.45 | 53 ms |
+| Words only | 0.54 | 0.42 | 0.45 | 85 ms |
 
-The time of the reranked run was measured before we made exact comparison faster, so part of it is
-not the model.
+
+### Answers
+
+The same questions, answered by `granite4:micro` (2.1 GB) on a GTX 1050 Ti with 4 GB.
+
+| | Result |
+| --- | ---: |
+| Questions with an answer in the books | 24 |
+| Answered | 15 |
+| Right, compared with the expected answers | 13 |
+| Wrong, compared with the expected answers | 2 |
+| Said there was not enough evidence, or had no real quotation | 9 |
+| Questions without an answer in the books | 3 |
+| Refused, as they should be | 2 |
+| Sentences with a real quotation and no warning | 95% |
+| Usual time of an answer | 20 s |
+
+**The model was a poor judge.** Asked to compare its answers with the expected ones, it called all 15
+correct. The opinion of a small model is in the app, marked as an opinion, and should not be trusted.
+
+**A real quotation can support a false sentence.** Asked for the salary of Ada Lovelace, the model
+gave a real quotation about the salary of someone else. After that we added the
+[warning about names](answers.md), which now marks this sentence. The 95% was measured before it.
+
+### Volume
+
+`scripts/measure_volume.py` fills a separate database with 50,000 made-up passages in 1,000
+documents, then times the real code. The model that turns a question into a vector is not included.
+
+| | Usual | 19 of 20 |
+| --- | ---: | ---: |
+| Search, meaning and words | 124 ms | 239 ms |
+| Search, meaning only | 152 ms | 194 ms |
+| Search, words only | 84 ms | 136 ms |
+| Library | 21 ms | 55 ms |
+| Analytics | 72 ms | 147 ms |
+| Subjects, the first time | 1.5 s | |
+
+The first 10 passages from the approximate index were the same as in an exact comparison. Made-up
+vectors are easier to separate than real ones, so expect a little less.
+
+### Questions
 
 The questions are in [`fixtures/evaluation`](../fixtures/evaluation/calculating-engines.json).
 
