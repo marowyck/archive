@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     embedding_model: str = ""
     embedding_dimensions: int = Field(default=1536, ge=8, le=2000)  # limit of the index
 
+    # Reads each question together with the passages found, to put them in a better order.
+    # "local" is the model in the image. "http" is a server with the format of Cohere and Jina.
+    rerank_provider: Literal["", "local", "http"] = ""
+    rerank_url: str = ""
+    rerank_key: SecretStr = SecretStr("")
+    rerank_model: str = ""
+    rerank_passages: int = Field(default=12, ge=2, le=50)
+
     # The model that writes answers. Empty turns answers off, and everything else keeps working.
     ai_provider: Literal["", "anthropic", "openai"] = ""
     ai_url: str = ""
@@ -69,6 +77,8 @@ class Settings(BaseSettings):
             self.embedding_url and self.embedding_model
         ):
             raise ValueError("Set ARCHIVE_EMBEDDING_URL and ARCHIVE_EMBEDDING_MODEL")
+        if self.rerank_provider == "http" and not (self.rerank_url and self.rerank_model):
+            raise ValueError("Set ARCHIVE_RERANK_URL and ARCHIVE_RERANK_MODEL")
         if self.ai_provider == "openai" and not (self.ai_url and self.ai_model):
             raise ValueError("Set ARCHIVE_AI_URL and ARCHIVE_AI_MODEL")
         if self.ai_provider == "anthropic" and not self.ai_key.get_secret_value():

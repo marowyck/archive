@@ -10,9 +10,12 @@ import math
 import re
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 from archive_engine.fusion import fuse
 from archive_engine.normalize import fold
 from pgvector.sqlalchemy import Vector
@@ -31,6 +34,7 @@ from ..models import (
     Version,
     Workspace,
 )
+from ..reranking import RerankError, available, get_reranker
 from ..schemas import Filters
 from ..settings import get_settings
 from .collections import tree_ids
@@ -39,6 +43,7 @@ from .indexing import text_config
 log = logging.getLogger("archive.search")
 
 CANDIDATES = 60  # from each ranking, before they are joined
+EXACT_UP_TO = 20_000  # vectors of a workspace
 MAX_WORDS = 24
 # A list of references repeats the words of a subject without explaining it.
 REFERENCE_WEIGHT = 0.6
@@ -62,6 +67,7 @@ class Hit:
     similarity: float | None = None
     keyword_rank: int | None = None
     keyword_score: float | None = None
+    rerank_score: float | None = None
     highlights: list[tuple[int, int]] = field(default_factory=list)
 
 
@@ -93,7 +99,7 @@ class Clock:
 
 def search(
     db: Session, workspace: Workspace, query: str, filters: Filters | None = None,
-    mode: str = "hybrid", limit: int = 20,
+    mode: str = "hybrid", limit: int = 20, rerank: bool | None = None,
 ) -> Found:  # fmt: skip
     clock = Clock()
     phrases, excluded = _PHRASE.findall(query), _EXCLUDED.findall(query)
@@ -132,7 +138,13 @@ def search(
         for id_, score in fused
         if id_ in chunks
     ]
-    hits = sorted(hits, key=lambda hit: -hit.score)[:limit]
+    hits.sort(key=lambda hit: -hit.score)
+    clock.lap("join")
+    provider = get_settings().rerank_provider if rerank is None else rerank and available()
+    if provider and plain:
+        _rerank(provider, plain, hits, warnings)
+        clock.lap("rerank")
+    hits = hits[:limit]
     _highlight(db, hits, words)
     clock.lap("load")
     return Found(
@@ -140,6 +152,22 @@ def search(
         local=get_settings().embedding_provider == "local",
         coverage=_coverage(hits, words),
     )  # fmt: skip
+
+
+def _rerank(provider: str, query: str, hits: list[Hit], warnings: list[str]) -> None:
+    """Puts the first passages in the order of a model that reads them with the question."""
+    top = hits[: get_settings().rerank_passages]
+    if len(top) < 2:
+        return
+    try:
+        passages = [f"{hit.chunk.context}\n{hit.chunk.text}".strip() for hit in top]
+        scores = get_reranker(provider).scores(query, passages)
+    except RerankError as error:
+        warnings.append(f"The results were not reranked. {error}")
+        return
+    for hit, score in zip(top, scores, strict=True):
+        hit.rerank_score = score
+    hits[: len(top)] = sorted(top, key=lambda hit: -(hit.rerank_score or 0))
 
 
 def _coverage(hits: list[Hit], words: list[Word]) -> float:
@@ -228,29 +256,52 @@ def _semantic(
         warnings.append(f"This search used only words. {error}")
         return []
     clock.lap("embed_query")
-    # Filters are applied while the index is read, so keep reading until enough rows match.
-    db.execute(text("set local hnsw.iterative_scan = strict_order"))
-    db.execute(text(f"set local hnsw.ef_search = {CANDIDATES * 2}"))
-    distance = cast(Embedding.vector, Vector(space.dimensions)).cosine_distance(vector)
-    nearest = (
-        _current(
-            select(Chunk.id, (1 - distance).label("similarity")).select_from(Embedding).join(
-                Chunk,
-                (Chunk.workspace_id == Embedding.workspace_id) & (Chunk.digest == Embedding.digest),
+    with distance_to(db, space, workspace.id, vector) as distance:
+        nearest = (
+            _current(
+                select(Chunk.id, (1 - distance).label("similarity")).select_from(Embedding).join(
+                    Chunk,
+                    (Chunk.workspace_id == Embedding.workspace_id) & (Chunk.digest == Embedding.digest),
+                )
             )
-        )
-        .where(
-            # Written in the query, not sent as a parameter: the index of each space depends on it.
-            Embedding.space_id == literal(space.id, Integer, literal_execute=True),
-            Embedding.workspace_id == workspace.id,
-            *conditions,
-        )
-        .order_by(distance)
-        .limit(CANDIDATES)
-    )  # fmt: skip
-    rows = [(id_, float(similarity)) for id_, similarity in db.execute(nearest)]
+            .where(
+                # Written in the query, not sent as a parameter: the index of each space depends on it.
+                Embedding.space_id == literal(space.id, Integer, literal_execute=True),
+                Embedding.workspace_id == workspace.id,
+                *conditions,
+            )
+            .order_by(distance)
+            .limit(CANDIDATES)
+        )  # fmt: skip
+        rows = [(id_, float(similarity)) for id_, similarity in db.execute(nearest)]
     clock.lap("semantic")
     return rows
+
+
+@contextmanager
+def distance_to(
+    db: Session, space: EmbeddingSpace, workspace_id: uuid.UUID, vector: np.ndarray
+) -> Iterator[Any]:
+    """How far each vector is. A workspace of normal size is compared in full.
+
+    That is exact and quick. The index is shared by every workspace, so reading it for a small one
+    means walking over the vectors of the others, and it can end before enough of them match.
+    """
+    mine = select(func.count()).where(
+        Embedding.space_id == space.id, Embedding.workspace_id == workspace_id
+    )
+    if (db.scalar(mine) or 0) > EXACT_UP_TO:
+        # Filters are applied while the index is read, so keep reading until enough rows match.
+        db.execute(text("set local hnsw.iterative_scan = strict_order"))
+        db.execute(text(f"set local hnsw.ef_search = {CANDIDATES * 2}"))
+        yield cast(Embedding.vector, Vector(space.dimensions)).cosine_distance(vector)
+        return
+    # Just after an import PostgreSQL expects one row here, and would compare every passage with
+    # every vector to join them: seconds instead of milliseconds.
+    db.execute(text("set local enable_nestloop = off"))
+    # The index is on the column with its size, so without the cast it is not used.
+    yield Embedding.vector.cosine_distance(vector)
+    db.execute(text("set local enable_nestloop = on"))
 
 
 # --- by words ------------------------------------------------------------------------------
@@ -383,6 +434,7 @@ def hit_out(hit: Hit) -> dict[str, Any]:
         },
         "highlights": hit.highlights,
         "score": hit.score,
+        "rerank": hit.rerank_score,
         "semantic": hit.semantic_rank and {"rank": hit.semantic_rank, "similarity": hit.similarity},
         "keyword": hit.keyword_rank and {"rank": hit.keyword_rank, "score": hit.keyword_score},
     }

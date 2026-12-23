@@ -23,6 +23,11 @@ x-backend: &backend
     ARCHIVE_EMBEDDING_KEY: ${ARCHIVE_EMBEDDING_KEY:-}
     ARCHIVE_EMBEDDING_MODEL: ${ARCHIVE_EMBEDDING_MODEL:-}
     ARCHIVE_EMBEDDING_DIMENSIONS: ${ARCHIVE_EMBEDDING_DIMENSIONS:-1536}
+    ARCHIVE_RERANK_PROVIDER: ${ARCHIVE_RERANK_PROVIDER:-}
+    ARCHIVE_RERANK_URL: ${ARCHIVE_RERANK_URL:-}
+    ARCHIVE_RERANK_KEY: ${ARCHIVE_RERANK_KEY:-}
+    ARCHIVE_RERANK_MODEL: ${ARCHIVE_RERANK_MODEL:-}
+    ARCHIVE_RERANK_PASSAGES: ${ARCHIVE_RERANK_PASSAGES:-12}
     ARCHIVE_AI_PROVIDER: ${ARCHIVE_AI_PROVIDER:-}
     ARCHIVE_AI_URL: ${ARCHIVE_AI_URL:-}
     ARCHIVE_AI_KEY: ${ARCHIVE_AI_KEY:-}
@@ -84,7 +89,7 @@ services:
   api:
     <<: *backend
     tmpfs: ["/tmp:size=512m"]
-    mem_limit: 1g
+    mem_limit: 1536m
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

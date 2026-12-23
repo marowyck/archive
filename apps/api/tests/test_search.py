@@ -36,6 +36,13 @@ def find(client, space, query, **body):
     return reply.json()
 
 
+@pytest.mark.parametrize("exact_up_to", [0, 20_000])
+def test_the_index_and_the_full_comparison_agree(client, space, library, exact_up_to, monkeypatch):
+    monkeypatch.setattr("archive_api.services.search.EXACT_UP_TO", exact_up_to)
+    [first, *_] = find(client, space, "voltage of the batteries", mode="semantic")["items"]
+    assert "battery" in first["text"].lower()
+
+
 def test_a_passage_is_found_by_meaning_and_by_words(client, space, library):
     found = find(client, space, "how many failures were there in 1974")
     first = found["items"][0]
