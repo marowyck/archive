@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 _LIGATURES = str.maketrans(
     {
@@ -49,3 +50,14 @@ def join_lines(lines: list[str]) -> tuple[str, list[tuple[int, int]]]:
         spans.append((len(text), len(text) + len(line)))
         text += line
     return text, spans
+
+
+@lru_cache(maxsize=4096)
+def _bare(character: str) -> str:
+    first, *marks = unicodedata.normalize("NFD", character)
+    return first if marks and all(unicodedata.combining(m) for m in marks) else character
+
+
+def fold(text: str) -> str:
+    """Without accents, and with exactly the same length, so positions still match."""
+    return text if text.isascii() else "".join(map(_bare, text))
