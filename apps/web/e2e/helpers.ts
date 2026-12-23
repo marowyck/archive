@@ -9,6 +9,7 @@ const SHOTS = process.env.ARCHIVE_SHOTS;
 
 /** Accessible, no sideways scrolling, and a picture when ARCHIVE_SHOTS names a folder. */
 export async function check(page: Page, name: string) {
+  await expect(page).toHaveTitle(/Archive/); // it arrives a moment after the page changes
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes[0].html}`), `${name} is accessible`).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
