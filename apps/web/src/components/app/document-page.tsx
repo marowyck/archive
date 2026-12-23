@@ -5,9 +5,9 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
-import { api, query, refresh, useApi } from "@/lib/api";
+import { api, follow, query, refresh, useApi } from "@/lib/api";
 import { ACCEPT, fileSize, isWorking, KIND_NAMES, parseSpan } from "@/lib/documents";
-import type { Block, DetailedDocument, DetailedVersion, Page } from "@/lib/types";
+import type { Answer, Block, DetailedDocument, DetailedVersion, LanguageModel, Page } from "@/lib/types";
 import { cn, formatDate, formatNumber, label } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 import { KindIcon } from "../micro/kind-icon";
@@ -131,6 +131,8 @@ function Header({ document, version }: { document: DetailedDocument; version: De
   const file = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [summarising, setSummarising] = useState(false);
+  const model = useApi<LanguageModel>(`${path}/model`).data;
   const failed = (problem: unknown) => toast.error((problem as Error).message);
 
   async function download() {
@@ -140,6 +142,16 @@ function Header({ document, version }: { document: DetailedDocument; version: De
     } catch (problem) {
       failed(problem);
     }
+  }
+
+  /** The summary is written on the server, so the conversation can open as soon as it starts. */
+  async function summarise() {
+    setSummarising(true);
+    await follow(`${path}/documents/${document.id}/summary`, undefined, (name, data) => {
+      if (name === "start") router.push(`${page}/chat?c=${(data as Answer).conversation_id}`);
+    }).catch(failed);
+    await refresh(`${path}/conversations`);
+    setSummarising(false);
   }
 
   async function newVersion(content?: File) {
@@ -169,6 +181,16 @@ function Header({ document, version }: { document: DetailedDocument; version: De
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
+        {model?.provider && document.current_id && (
+          <>
+            <Button variant="primary" asChild>
+              <Link href={`${page}/chat?document=${document.id}`}>Ask about it</Link>
+            </Button>
+            <Button busy={summarising} onClick={summarise}>
+              Summarise
+            </Button>
+          </>
+        )}
         {version.digest && <Button onClick={download}>Download</Button>}
         {canEdit && document.source === "note" && (
           <Button asChild>

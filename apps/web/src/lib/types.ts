@@ -188,3 +188,69 @@ export interface IndexStatus {
   outdated_documents: number;
   model: { provider: string; name: string; dimensions: number } | null;
 }
+
+export interface Scope {
+  documents?: string[];
+  collections?: string[];
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  filters: Scope;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Citation {
+  number: number;
+  document_id: string | null;
+  version_id: string | null;
+  title: string;
+  kind: Kind;
+  quote: string;
+  start: number;
+  end: number;
+  page: number | null;
+  location: string;
+  section: string[];
+  outdated: boolean;
+  deleted: boolean;
+}
+
+export interface Statement {
+  text: string;
+  citations: number[];
+  problems: ("no_source" | "wrong_quote" | "number")[];
+}
+
+export interface Answer {
+  id: string;
+  conversation_id: string;
+  kind: "question" | "summary";
+  question: string;
+  searched: string;
+  status: "working" | "answered" | "insufficient" | "unverified" | "stopped" | "failed";
+  statements: Statement[];
+  citations: Citation[];
+  error: string;
+  passages_read: number;
+  passages_total: number | null;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null;
+  timings: Record<string, number>;
+  feedback: 1 | -1 | null;
+  feedback_note: string;
+  created_at: string;
+}
+
+export interface DetailedConversation extends Conversation {
+  answers: Answer[];
+}
+
+export interface LanguageModel {
+  provider: string | null;
+  name: string | null;
+}

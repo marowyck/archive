@@ -28,13 +28,12 @@ function explain(status: number, detail: unknown): string {
   return status >= 500 ? "Archive is not responding. Try again in a moment." : "The request failed.";
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const isForm = body instanceof FormData;
   const headers: Record<string, string> = { "x-csrf-token": csrfToken };
   if (body !== undefined && !isForm) headers["content-type"] = "application/json";
-  let response: Response;
   try {
-    response = await fetch(BASE + path, {
+    return await fetch(BASE + path, {
       method,
       headers,
       body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
@@ -42,10 +41,36 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   } catch {
     throw new ApiError("Could not reach Archive. Check your connection.", 0);
   }
+}
+
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await send(method, path, body);
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(explain(response.status, data?.detail), response.status, data?.detail);
   return data as T;
+}
+
+/** Reads the events of an answer while it is written. */
+export async function follow(path: string, body: unknown, onEvent: (name: string, data: unknown) => void) {
+  const response = await send("POST", path, body);
+  if (!response.ok || !response.body) {
+    const data = await response.json().catch(() => null);
+    throw new ApiError(explain(response.status, data?.detail), response.status);
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+    if (done) return;
+    text += value;
+    const events = text.split("\n\n");
+    text = events.pop() ?? "";
+    for (const event of events) {
+      const parts = event.match(/^event: (\w+)\ndata: (.*)$/);
+      if (parts) onEvent(parts[1], JSON.parse(parts[2]));
+    }
+  }
 }
 
 export const api = {
