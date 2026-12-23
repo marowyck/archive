@@ -18,6 +18,7 @@ os.environ["ARCHIVE_S3_BUCKET"] = f"test-{WORKER}"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from archive_engine.embed import LocalEmbedder  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
@@ -26,6 +27,7 @@ from archive_api.db import get_engine, new_session  # noqa: E402
 from archive_api.deps import get_redis  # noqa: E402
 from archive_api.main import app  # noqa: E402
 from archive_api.models import Base  # noqa: E402
+from archive_api.services import pipeline  # noqa: E402
 from archive_api.worker import broker  # noqa: E402
 
 FIXTURES = Path("/app/fixtures/documents")
@@ -115,3 +117,30 @@ def client():
 @pytest.fixture
 def other():
     return Client(app).sign_up("eve@example.com", "Eve")
+
+
+_vectors: dict = {}
+_read: dict[tuple[bytes, str], bytes] = {}
+
+
+@pytest.fixture
+def read_each_file_once(monkeypatch):
+    """Extraction has its own tests. Here its real output is kept, to save a process each time."""
+    real = pipeline.run_engine
+
+    def cached(original, kind, output):
+        key = (original.read_bytes(), kind)
+        if key not in _read:
+            real(original, kind, output)
+            _read[key] = output.read_bytes()
+        output.write_bytes(_read[key])
+
+    monkeypatch.setattr(pipeline, "run_engine", cached)
+    embed = LocalEmbedder.passages
+
+    def remembered(self, texts):
+        missing = [text for text in dict.fromkeys(texts) if text not in _vectors]
+        _vectors.update(zip(missing, embed(self, missing), strict=True) if missing else ())
+        return [_vectors[text] for text in texts]
+
+    monkeypatch.setattr(LocalEmbedder, "passages", remembered)

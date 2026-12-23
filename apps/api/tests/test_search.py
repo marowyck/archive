@@ -14,22 +14,7 @@ from archive_api.models import Chunk, Embedding, EmbeddingSpace, Search, Step, V
 from archive_api.services import pipeline
 from archive_api.settings import get_settings
 
-_read: dict[tuple[bytes, str], bytes] = {}
-
-
-@pytest.fixture(autouse=True)
-def read_each_file_once(monkeypatch):
-    """Extraction has its own tests. Here its real output is kept, to save a process each time."""
-    real = pipeline.run_engine
-
-    def cached(original, kind, output):
-        key = (original.read_bytes(), kind)
-        if key not in _read:
-            real(original, kind, output)
-            _read[key] = output.read_bytes()
-        output.write_bytes(_read[key])
-
-    monkeypatch.setattr(pipeline, "run_engine", cached)
+pytestmark = pytest.mark.usefixtures("read_each_file_once")
 
 
 @pytest.fixture
