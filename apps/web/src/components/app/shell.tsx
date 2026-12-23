@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, LayoutGrid, LogOut, Menu, SlidersHorizontal, UserRound, X, type LucideIcon } from "lucide-react";
+import { Activity, ChevronsUpDown, FolderTree, LayoutGrid, LibraryBig, LogOut, Menu, NotebookPen, SlidersHorizontal, UserRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
@@ -21,6 +21,10 @@ interface Item {
 
 const WORKSPACE_ITEMS: Item[] = [
   { href: "", text: "Overview", icon: LayoutGrid },
+  { href: "/library", text: "Library", icon: LibraryBig },
+  { href: "/collections", text: "Collections", icon: FolderTree },
+  { href: "/notes", text: "Notes", icon: NotebookPen },
+  { href: "/queue", text: "Processing", icon: Activity },
   { href: "/settings", text: "Settings", icon: SlidersHorizontal },
 ];
 

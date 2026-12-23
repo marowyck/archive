@@ -6,6 +6,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly detail?: Record<string, string>,
   ) {
     super(message);
   }
@@ -17,6 +18,7 @@ let csrfToken = "";
 /** FastAPI sends text for our errors and a list for validation errors. */
 function explain(status: number, detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) return String(detail.message);
   if (Array.isArray(detail) && detail.length > 0) {
     const { loc, msg } = detail[0] as { loc?: unknown[]; msg?: string };
     const field = String(loc?.at(-1) ?? "").replaceAll("_", " ");
@@ -42,7 +44,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   }
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(explain(response.status, data?.detail), response.status);
+  if (!response.ok) throw new ApiError(explain(response.status, data?.detail), response.status, data?.detail);
   return data as T;
 }
 

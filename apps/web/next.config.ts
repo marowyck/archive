@@ -5,8 +5,9 @@ const development = process.env.NODE_ENV === "development";
 
 const policy = [
   "default-src 'self'",
-  // Next.js inlines its bootstrap scripts, and React needs eval only while developing.
-  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
+  // Next.js inlines its bootstrap scripts, PDF.js decodes scans with WebAssembly, and React needs
+  // eval only while developing.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${development ? " 'unsafe-eval'" : ""}`,
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
