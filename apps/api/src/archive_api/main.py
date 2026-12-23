@@ -12,6 +12,7 @@ from . import embeddings, logs, storage
 from .deps import Db, get_redis
 from .middleware import BodyLimit, SecurityHeaders
 from .routers import (
+    analytics,
     auth,
     collections,
     conversations,
@@ -59,6 +60,7 @@ for module in (
     graph,
     discovery,
     evaluation,
+    analytics,
 ):
     v1.include_router(module.router)
 app.include_router(v1)

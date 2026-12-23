@@ -81,6 +81,7 @@ class Found:
     keyword: list[tuple[int, float]] = field(default_factory=list)
     local: bool = True  # the similarities come from the model in the image
     coverage: float = 0.0  # share of the weight of the question that the best passages contain
+    reranker: str | None = None  # the model that put the first passages in order
 
 
 class Clock:
@@ -141,8 +142,9 @@ def search(
     hits.sort(key=lambda hit: -hit.score)
     clock.lap("join")
     provider = get_settings().rerank_provider if rerank is None else rerank and available()
+    reranker = None
     if provider and plain:
-        _rerank(provider, plain, hits, warnings)
+        reranker = _rerank(provider, plain, hits, warnings)
         clock.lap("rerank")
     hits = hits[:limit]
     _highlight(db, hits, words)
@@ -150,24 +152,26 @@ def search(
     return Found(
         hits, words, warnings, clock.finish(), semantic, keyword,
         local=get_settings().embedding_provider == "local",
-        coverage=_coverage(hits, words),
+        coverage=_coverage(hits, words), reranker=reranker,
     )  # fmt: skip
 
 
-def _rerank(provider: str, query: str, hits: list[Hit], warnings: list[str]) -> None:
+def _rerank(provider: str, query: str, hits: list[Hit], warnings: list[str]) -> str | None:
     """Puts the first passages in the order of a model that reads them with the question."""
     top = hits[: get_settings().rerank_passages]
     if len(top) < 2:
-        return
+        return None
     try:
         passages = [f"{hit.chunk.context}\n{hit.chunk.text}".strip() for hit in top]
-        scores = get_reranker(provider).scores(query, passages)
+        model = get_reranker(provider)
+        scores = model.scores(query, passages)
     except RerankError as error:
         warnings.append(f"The results were not reranked. {error}")
-        return
+        return None
     for hit, score in zip(top, scores, strict=True):
         hit.rerank_score = score
     hits[: len(top)] = sorted(top, key=lambda hit: -(hit.rerank_score or 0))
+    return model.model
 
 
 def _coverage(hits: list[Hit], words: list[Word]) -> float:
@@ -445,13 +449,22 @@ def record(
     filters: Filters, found: Found,
 ) -> Search:  # fmt: skip
     """Ranks and scores are kept, never the text of a passage."""
+    space = db.get(EmbeddingSpace, workspace.space_id) if workspace.space_id else None
     trace = {
         "timings": found.timings,
         "warnings": found.warnings,
         "words": [{"text": w.text, "weight": round(w.weight, 3)} for w in found.words],
         "semantic": [[id_, round(s, 4)] for id_, s in found.semantic],
         "keyword": [[id_, round(s, 4)] for id_, s in found.keyword],
-        "results": [[hit.chunk.id, round(hit.score, 5)] for hit in found.hits],
+        "results": [
+            [hit.chunk.id, round(hit.score, 5)]
+            + ([] if hit.rerank_score is None else [round(hit.rerank_score, 4)])
+            for hit in found.hits
+        ],
+        "models": {
+            "embedding": space.model if space and found.semantic else None,
+            "reranker": found.reranker,
+        },
     }
     entry = Search(
         workspace_id=workspace.id, user_id=user_id, query=query, mode=mode,
