@@ -7,9 +7,8 @@
 Archive is an open source knowledge management system: a place for documents, and a way to ask
 them questions and check every answer at its source.
 
-**It is in development.** Workspaces, document processing, collections, notes and the reader work
-today. The [roadmap](ROADMAP.md) says what comes next, and [Processing pipeline](docs/pipeline.md)
-explains what happens to a file.
+**It is in development.** Document processing, collections, notes, the reader and search work today. The [roadmap](ROADMAP.md) says what comes next, and [Processing pipeline](docs/pipeline.md)
+explains what happens to a file, and [Search](docs/search.md) how passages are found.
 
 ## Run it
 

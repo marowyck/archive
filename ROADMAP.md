@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | 1. Foundation | Accounts, workspaces, roles, invitations, storage | Done |
 | 2. Ingestion | Upload, web pages, extraction, OCR, processing queue, library and reader | Done |
-| 3. Search | Chunking, embeddings, hybrid search, filters | Next |
-| 4. Answers | Conversations with verified citations | Planned |
+| 3. Search | Chunking, embeddings, hybrid search, filters | Done |
+| 4. Answers | Conversations with verified citations | Next |
 | 5. Knowledge graph | Entities and relations with evidence | Planned |
 | 6. Discovery and evaluation | Reranking, versions, related documents, quality metrics | Planned |
 | 7. Production | Analytics, security review, volume tests, documentation | Planned |

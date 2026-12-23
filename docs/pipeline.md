@@ -11,6 +11,9 @@ version never changes after it is processed.
 | `ocr` | Reads pages that are images | The file already has text |
 | `normalize` | Cleans Unicode, spaces and hyphens at line ends | Never |
 | `metadata` | Finds title, author, date, language, DOI and ISBN | Never |
+| `chunk` | Splits the text into passages | Never |
+| `embed` | Makes a vector for each passage whose text is new | Never |
+| `index` | Checks that every passage can be found | Never |
 
 Each step has its own row with state, duration, attempts and error. If a worker stops, the next one
 continues after the last finished step. Processing the same version twice gives the same rows, not
