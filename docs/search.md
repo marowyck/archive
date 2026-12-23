@@ -28,6 +28,17 @@ page shows all of this for a real search.
 The workspace, the filters and the current version are conditions inside both queries. Nothing is
 fetched first and removed later.
 
+## A second reading
+
+Reranking is optional and off. A model reads the question together with each of the first 12 passages
+and orders them again. Turn it on with `ARCHIVE_RERANK_PROVIDER=local`, or use a server with the
+format of Cohere and Jina. [What we measured](evaluation.md#our-measurements) explains why it is off.
+
+## Exact or approximate
+
+Up to 20,000 vectors, a workspace is compared exactly: every passage is considered. Above that,
+search uses an HNSW index, which is much faster and can miss a passage.
+
 ## Changing the model
 
 Each combination of provider, model and size is a separate space with its own index, because
