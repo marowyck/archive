@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -64,3 +66,11 @@ def test_token_positions_match_the_text(embedder):
     text = "The lamp, café."
     starts = embedder.token_starts(text)
     assert starts == sorted(starts) and starts[0] == 0 and max(starts) < len(text)
+
+
+def test_nothing_is_reported_to_the_maker_of_the_library():
+    """Checked in a new process, with the variable absent at the start."""
+    code = "import os, archive_engine.embed; print(os.environ['ORT_DISABLE_TELEMETRY'])"
+    env = {k: v for k, v in os.environ.items() if k != "ORT_DISABLE_TELEMETRY"}
+    result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+    assert result.stdout.strip() == "1" and "telemetry" not in result.stderr
